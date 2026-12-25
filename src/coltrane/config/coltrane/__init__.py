@@ -87,7 +87,9 @@ class Site(Base):
             return template_name
 
         if self.is_custom:
-            template_name = f"{self.config.base_dir}/{self.folder}/templates/{template_name}"
+            # Do not include `base_dir`, which is already a template directory. When it is ".", the name would
+            # start with "./" and Django would look for it relative to the current template.
+            template_name = f"{self.folder}/templates/{template_name}"
 
         if verify:
             selected_template = select_template([template_name])
