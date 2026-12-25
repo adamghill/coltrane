@@ -11,7 +11,6 @@ from coltrane.config.settings import (
     get_description,
     get_extra_file_names,
     get_is_secure,
-    get_markdown_renderer,
     get_site_url,
     get_title,
 )
@@ -57,14 +56,6 @@ class TestSettings:
 
     def test_content_directory_default(self):
         assert get_content_directory() == "content"
-
-    def test_get_markdown_renderer(self, settings):
-        assert get_markdown_renderer() == "mistune"
-
-        settings.COLTRANE = {"MARKDOWN_RENDERER": "invalid-markdown-renderer"}
-
-        with pytest.raises(AssertionError):
-            get_markdown_renderer()
 
     def test_get_extra_file_names(self, settings):
         settings.COLTRANE = {"EXTRA_FILE_NAMES": ["robots.txt"]}

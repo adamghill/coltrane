@@ -3,7 +3,7 @@
 `coltrane.toml` defines site architecture and configuration.
 
 ```{note}
-In previous versions of `coltrane`, configuration was done through environment variables or a `.env` file. Now, `coltrane.toml` is used for non-sentsitive data and the `.env` file is only used for sensitive information.
+In previous versions of `coltrane`, configuration was done through environment variables or a `.env` file. Now, `coltrane.toml` is used for non-sensitive data and the `.env` file is only used for sensitive information.
 ```
 
 ## Example `coltrane.toml` file
@@ -16,7 +16,6 @@ site_url = "https://example.com"
 content_directory = "content"
 data_directory = "data"
 extra_file_names = ["robots.txt", "sitemap.xml"]
-markdown_renderer = "mistune"
 disable_wildcard_templates = false
 data_json5 = false
 
@@ -88,24 +87,6 @@ Additional files to be processed and included in the static site build. Useful f
 ```toml
 [coltrane]
 extra_file_names = ["robots.txt", "sitemap.xml"]
-```
-
-#### markdown_renderer
-
-The markdown renderer to use. Currently only supports "mistune". Defaults to "mistune".
-
-```toml
-[coltrane]
-markdown_renderer = "mistune"
-```
-
-#### mistune_plugins
-
-List of mistune plugins to enable when rendering markdown. Available plugins: "strikethrough", "footnotes", "table", "task_lists", "def_list", "abbr", "mark", "insert", "superscript", "subscript".
-
-```toml
-[coltrane]
-mistune_plugins = ["table", "footnotes", "task_lists"]
 ```
 
 #### disable_wildcard_templates

@@ -5,6 +5,13 @@
 - Better multiple site support.
 - Explicit static, includes, template tags to prevent overriding Django's default behavior.
 - Fix `site_include` and `site_extends` when the base directory is `.`.
+- Support GitHub alerts, e.g. `> [!NOTE]`, and link bare URLs in markdown.
+
+**Breaking changes**
+
+- Render markdown with [`dj-md`](https://github.com/adamghill/dj-md) instead of `mistune`. See [how to migrate](https://github.com/adamghill/coltrane/blob/main/docs/source/migrating.md).
+- Remove the `MARKDOWN_RENDERER` and `MISTUNE_PLUGINS` settings.
+- Drop support for Python 3.10 and Django before 5.2.
 
 ## 0.40.0
 

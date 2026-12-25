@@ -9,18 +9,7 @@ Settings for `coltrane` are specified in a `COLTRANE` dictionary in the `setting
 
 # Sample `coltrane` settings
 COLTRANE = {
-    "MISTUNE_PLUGINS": [
-        "strikethrough",
-        "footnotes",
-        "table",
-        "task_lists",
-        "def_list",
-        "abbr",
-        "mark",
-        "insert",
-        "superscript",
-        "subscript",
-    ],
+    "VIEW_CACHE": {"SECONDS": 60 * 15},
 }
 
 ...
@@ -31,7 +20,7 @@ COLTRANE = {
 
 ```python
 # existing app.py file
-wsgi = initialize(MARKDOWN_EXTRAS=["metadata",], MISTUNE_PLUGINS=["table",])
+wsgi = initialize(VIEW_CACHE={"SECONDS": 60 * 15})
 # rest of the app.py file
 ```
 
@@ -40,25 +29,6 @@ wsgi = initialize(MARKDOWN_EXTRAS=["metadata",], MISTUNE_PLUGINS=["table",])
 ## Keys
 
 The keys below are specific to the `COLTRANE` dictionary `settings.py`. But, all [env settings](env.md) can be used.
-
-### MISTUNE_PLUGINS
-
-The features that should be enabled when rendering markdown with `mistune`. A list of all available features: https://mistune.lepture.com/en/latest/plugins.html. The default extras are:
-
-```python
-[
-    "strikethrough",
-    "footnotes",
-    "table",
-    "task_lists",
-    "def_list",
-    "abbr",
-    "mark",
-    "insert",
-    "superscript",
-    "subscript",
-]
-```
 
 ### VIEW_CACHE
 

@@ -1,6 +1,6 @@
 import pytest
 
-from coltrane.renderer import MistuneMarkdownRenderer
+from coltrane.renderer import MarkdownRenderer
 
 parameters = [
     (
@@ -286,7 +286,7 @@ def eq(actual, expected):
 
 @pytest.mark.parametrize("text, expected", parameters)
 def test_compare_toc(text, expected):
-    markdown_renderer = MistuneMarkdownRenderer()
+    markdown_renderer = MarkdownRenderer()
 
     (_, metadata) = markdown_renderer.render_markdown_text(text)
     actual = metadata["toc"]

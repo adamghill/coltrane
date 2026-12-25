@@ -7,27 +7,11 @@ from django.conf import settings
 from coltrane.config.coltrane import Config
 from coltrane.exceptions import ColtraneConfigParseError
 
-# List of available `mistune` plugins: https://mistune.lepture.com/en/latest/plugins.html
-DEFAULT_MISTUNE_PLUGINS = [
-    "strikethrough",
-    "footnotes",
-    "table",
-    "task_lists",
-    "def_list",
-    "abbr",
-    "mark",
-    "insert",
-    "superscript",
-    "subscript",
-]
-
 # Used to look at environment variables to merge into settings
 DEFAULT_COLTRANE_SETTINGS = {
     "TITLE": "",
     "DESCRIPTION": "",
     "SITE_URL": "",
-    "MARKDOWN_RENDERER": "mistune",
-    "MISTUNE_PLUGINS": DEFAULT_MISTUNE_PLUGINS,
     "EXTRA_FILE_NAMES": [],
     "CONTENT_DIRECTORY": "content",
     "DATA_DIRECTORY": "data",
@@ -49,35 +33,6 @@ def get_coltrane_settings() -> dict:
         return settings.COLTRANE
 
     return DEFAULT_COLTRANE_SETTINGS
-
-
-def get_markdown_renderer() -> str:
-    """
-    Get the markdown renderer. Defaults to "mistune".
-    """
-
-    markdown_renderer = get_coltrane_settings().get("MARKDOWN_RENDERER", get_config().coltrane.markdown_renderer)
-
-    if markdown_renderer not in [
-        "mistune",
-    ]:
-        raise AssertionError("Invalid markdown renderer")
-
-    return markdown_renderer
-
-
-def get_mistune_plugins() -> list[str]:
-    """
-    Get the `mistune` plugins.
-    """
-
-    mistune_plugins = get_coltrane_settings().get("MISTUNE_PLUGINS", [])
-
-    # Fall back to config
-    if not mistune_plugins:
-        mistune_plugins = get_config().coltrane.mistune_plugins
-
-    return mistune_plugins
 
 
 def get_site_url() -> str | None:

@@ -1,5 +1,5 @@
 # Layer with Python and some shared environment variables
-FROM python:3.10-slim-bullseye as python
+FROM python:3.11-slim-bullseye as python
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
