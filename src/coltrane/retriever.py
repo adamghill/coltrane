@@ -102,6 +102,10 @@ def get_content_paths(
         directory = directory / slug
 
     if not directory.exists():
+        if not slug:
+            # A site with only templates might not have a content directory
+            return
+
         raise FileNotFoundError(f"Directory does not exist: {directory}")
 
     paths = directory.rglob("*.md")

@@ -5,6 +5,7 @@
 - Better multiple site support.
 - Explicit static, includes, template tags to prevent overriding Django's default behavior.
 - Fix `site_include` and `site_extends` when the base directory is `.`.
+- Fix `sitemap.xml` and `rss.xml` when there is no `content` directory.
 - Fix `coltrane.toml` settings being ignored for standalone sites.
 - Add `view_cache` and `data_cache` to `coltrane.toml`.
 - `coltrane create` creates a `coltrane.toml` file.
