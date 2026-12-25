@@ -4,6 +4,7 @@
 - Remove support for `redirects.json` file. Redirects are now configured in `coltrane.toml`.
 - Better multiple site support.
 - Explicit static, includes, template tags to prevent overriding Django's default behavior.
+- Fix `site_include` and `site_extends` when the base directory is `.`.
 
 ## 0.40.0
 
