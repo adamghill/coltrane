@@ -48,13 +48,25 @@ class ColtraneSiteFinder(BaseFinder):
     def check(self, **kwargs):  # noqa: ARG002
         return []
 
-    def find(self, path, *, find_all=False, **kwargs):
+    def find(self, path, find_all=False, **kwargs):  # noqa: FBT002
         """
         Look for files in the extra locations as defined in STATICFILES_DIRS.
         """
 
         if kwargs:
-            find_all = self._check_deprecated_find_param(find_all=find_all, **kwargs)
+            # Check if Django version supports _check_deprecated_find_param
+            if hasattr(self, "_check_deprecated_find_param"):
+                find_all = self._check_deprecated_find_param(find_all=find_all, **kwargs)
+            else:
+                # For older Django versions, just log a warning about unsupported kwargs
+                import warnings
+
+                warnings.warn(
+                    f"Unsupported keyword arguments passed to find(): {list(kwargs.keys())}. "
+                    "Consider upgrading Django for better parameter handling.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
 
         matches = []
 

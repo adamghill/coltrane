@@ -43,6 +43,7 @@ class Coltrane(Base):
     description: str | None = None
     title: str | None = None
     mistune_plugins: list[str] = msgspec.field(default_factory=get_default_mistune_plugins)
+    markdown_renderer: str = "mistune"
 
 
 class Redirect(Base):
@@ -159,22 +160,22 @@ class Config(Base):
 
         type_hints = get_type_hints(type(self.coltrane))
 
+        # Only allow IS_SECURE and SITE_URL from environment variables
+        allowed_env_keys = ["IS_SECURE", "SITE_URL"]
+
         for key in environ.keys():
             if key.startswith("COLTRANE_"):
-                coltrane_key = key.replace("COLTRANE_", "").lower()
+                coltrane_key = key.replace("COLTRANE_", "").upper()
                 value = environ[key]
 
-                if hasattr(self.coltrane, coltrane_key):
-                    if coltrane_key in type_hints:
-                        key_type = type_hints[coltrane_key]
+                if coltrane_key in allowed_env_keys and hasattr(self.coltrane, coltrane_key.lower()):
+                    if coltrane_key.lower() in type_hints:
+                        key_type = type_hints[coltrane_key.lower()]
 
-                        if hasattr(key_type, "__origin__"):
-                            if key_type.__origin__ is list:
-                                value = value.split(",")
-                        elif isinstance(value, str) and key_type is bool:
+                        if isinstance(value, str) and key_type is bool:
                             value = "true" == value.lower()
 
-                        setattr(self.coltrane, coltrane_key, value)
+                        setattr(self.coltrane, coltrane_key.lower(), value)
 
     def __post_init__(self):
         """Called after the object has been instantiated."""

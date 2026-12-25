@@ -274,13 +274,11 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
 
         # Add content to "staticfiles" so django-browser-reload can monitor it
         content_directory = _get_from_env_or_settings(
-            django_settings, "CONTENT_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["CONTENT_DIRECTORY"]
+            django_settings, "CONTENT_DIRECTORY", config.coltrane.content_directory
         )
 
         # Add data to "staticfiles" so django-browser-reload can monitor it
-        data_directory = _get_from_env_or_settings(
-            django_settings, "DATA_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["DATA_DIRECTORY"]
-        )
+        data_directory = _get_from_env_or_settings(django_settings, "DATA_DIRECTORY", config.coltrane.data_directory)
 
         # Add content and data to staticfiles for each site so that they can be monitored by django-browser-reload
         for site in config.sites:

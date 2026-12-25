@@ -49,6 +49,23 @@ def test_item_link_site_with_slash(settings, tmp_path: Path):
     assert actual == "http://localhost/test"
 
 
+def test_item_link_site_with_slash_config(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+
+    (tmp_path / "coltrane.toml").write_text("""
+[coltrane]
+site_url = "http://localhost/"
+""")
+
+    (tmp_path / "content").mkdir()
+    (tmp_path / "content/test.md").write_text("test data")
+
+    items = ContentFeed().items()
+    actual = ContentFeed().item_link(items[0])
+
+    assert actual == "http://localhost/test"
+
+
 def test_item_title(settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
     (tmp_path / "content").mkdir()

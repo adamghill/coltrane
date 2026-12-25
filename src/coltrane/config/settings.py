@@ -56,7 +56,7 @@ def get_markdown_renderer() -> str:
     Get the markdown renderer. Defaults to "mistune".
     """
 
-    markdown_renderer = get_coltrane_settings().get("MARKDOWN_RENDERER", "mistune")
+    markdown_renderer = get_coltrane_settings().get("MARKDOWN_RENDERER", get_config().coltrane.markdown_renderer)
 
     if markdown_renderer not in [
         "mistune",
@@ -71,7 +71,13 @@ def get_mistune_plugins() -> list[str]:
     Get the `mistune` plugins.
     """
 
-    return get_coltrane_settings().get("MISTUNE_PLUGINS", DEFAULT_MISTUNE_PLUGINS)
+    mistune_plugins = get_coltrane_settings().get("MISTUNE_PLUGINS", [])
+
+    # Fall back to config
+    if not mistune_plugins:
+        mistune_plugins = get_config().coltrane.mistune_plugins
+
+    return mistune_plugins
 
 
 def get_site_url() -> str | None:
@@ -79,7 +85,7 @@ def get_site_url() -> str | None:
     Get the configured site.
     """
 
-    return get_coltrane_settings().get("SITE_URL")
+    return get_coltrane_settings().get("SITE_URL", get_config().coltrane.site_url)
 
 
 def get_title() -> str | None:
@@ -87,7 +93,7 @@ def get_title() -> str | None:
     Get the configured title.
     """
 
-    return get_coltrane_settings().get("TITLE")
+    return get_coltrane_settings().get("TITLE", get_config().coltrane.title)
 
 
 def get_description() -> str | None:
@@ -95,7 +101,7 @@ def get_description() -> str | None:
     Get the configured description.
     """
 
-    return get_coltrane_settings().get("DESCRIPTION")
+    return get_coltrane_settings().get("DESCRIPTION", get_config().coltrane.description)
 
 
 def get_data_directory() -> str:
@@ -103,7 +109,7 @@ def get_data_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("DATA_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["DATA_DIRECTORY"])
+    return get_coltrane_settings().get("DATA_DIRECTORY", get_config().coltrane.data_directory)
 
 
 def get_content_directory() -> str:
@@ -111,23 +117,29 @@ def get_content_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("CONTENT_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["CONTENT_DIRECTORY"])
+    return get_coltrane_settings().get("CONTENT_DIRECTORY", get_config().coltrane.content_directory)
 
 
 def get_extra_file_names() -> list[str]:
-    return get_coltrane_settings().get("EXTRA_FILE_NAMES", [])
+    extra_file_names = get_coltrane_settings().get("EXTRA_FILE_NAMES", [])
+
+    # Fall back to config
+    if not extra_file_names:
+        extra_file_names = get_config().coltrane.extra_file_names
+
+    return extra_file_names
 
 
 def get_disable_wildcard_templates() -> bool:
-    return get_coltrane_settings().get("DISABLE_WILDCARD_TEMPLATES", False)
+    return get_coltrane_settings().get("DISABLE_WILDCARD_TEMPLATES", get_config().coltrane.disable_wildcard_templates)
 
 
 def get_is_secure() -> bool:
-    return get_coltrane_settings().get("IS_SECURE", False)
+    return get_coltrane_settings().get("IS_SECURE", get_config().coltrane.is_secure)
 
 
 def get_data_json_5() -> bool:
-    return get_coltrane_settings().get("DATA_JSON5", False)
+    return get_coltrane_settings().get("DATA_JSON5", get_config().coltrane.data_json5)
 
 
 # Global config object that is cached in the module

@@ -46,41 +46,9 @@ The hosting domain's scheme and domain. Required.
 COLTRANE_SITE_URL=https://coltrane.com
 ```
 
-### COLTRANE_TITLE
-
-The title of the website. Required for generating `rss.xml`.
-
-```shell
-COLTRANE_TITLE=Coltrane
-```
-
-### COLTRANE_DESCRIPTION
-
-The description of the website. Required for generating `rss.xml`.
-
-```shell
-COLTRANE_DESCRIPTION=A minimal app framework for content sites.
-```
-
 ### COLTRANE_IS_SECURE
 
 Informs `coltrane` that it is served securely, i.e. with SSL with an `https` protocol. This needs to be set to `True` if SSL is provided by a proxy server (for example, Cloudflare). If the site is only served by `https` and you see errors like "403 forbidden CSRF origin didn't match" set this to `True`. Defaults to `False`.
-
-### COLTRANE_CONTENT_DIRECTORY
-
-The directory that should be used for `markdown` content. Relative to the base directory. Defaults to "content".
-
-### COLTRANE_DATA_DIRECTORY
-
-The directory that should be used for data. Relative to the base directory. Defaults to "data".
-
-### COLTRANE_DATA_JSON5
-
-Whether or not data files should be parsed as [JSON5](https://json5.org). Also requires installing the `json5` [extras](installation.md#extras). Defaults to `False`.
-
-### COLTRANE_DISABLE_WILDCARD_TEMPLATES
-
-To prevent [wildcard templates](content.md#wildcards) from being served, set this to `True`. Defaults to `False`.
 
 ### CACHE
 
