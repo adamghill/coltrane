@@ -5,17 +5,17 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from coltrane.renderer import MistuneMarkdownRenderer
+from coltrane.renderer import MarkdownRenderer
 from tests.fixtures import *  # noqa: F403
 
 
 @pytest.fixture
 def markdown_renderer():
-    return MistuneMarkdownRenderer()
+    return MarkdownRenderer()
 
 
 @patch(
-    "coltrane.renderer.MistuneMarkdownRenderer._get_markdown_content_as_html",
+    "coltrane.renderer.MarkdownRenderer._get_markdown_content_as_html",
     return_value=("some-content", None),
 )
 def test_handle_none_metadata(_get_markdown_content_as_html, markdown_renderer, default_site):

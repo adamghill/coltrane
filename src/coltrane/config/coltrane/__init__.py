@@ -13,21 +13,6 @@ from coltrane.config.coltrane.configurators.templates import TemplatesConfigurat
 logger = logging.getLogger(__name__)
 
 
-def get_default_mistune_plugins():
-    return [
-        "strikethrough",
-        "footnotes",
-        "table",
-        "task_lists",
-        "def_list",
-        "abbr",
-        "mark",
-        "insert",
-        "superscript",
-        "subscript",
-    ]
-
-
 class Base(msgspec.Struct, forbid_unknown_fields=True, dict=True):
     pass
 
@@ -42,7 +27,6 @@ class Coltrane(Base):
     data_directory: str = "data"
     description: str | None = None
     title: str | None = None
-    mistune_plugins: list[str] = msgspec.field(default_factory=get_default_mistune_plugins)
 
 
 class Redirect(Base):

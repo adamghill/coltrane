@@ -8,7 +8,6 @@ from coltrane.config.settings import (
     get_data_json_5,
     get_description,
     get_extra_file_names,
-    get_markdown_renderer,
     get_site_url,
     get_title,
 )
@@ -62,15 +61,6 @@ def test_content_directory(settings):
 
 def test_content_directory_default():
     assert get_content_directory() == "content"
-
-
-def test_get_markdown_renderer(settings):
-    assert get_markdown_renderer() == "mistune"
-
-    settings.COLTRANE = {"MARKDOWN_RENDERER": "invalid-markdown-renderer"}
-
-    with pytest.raises(AssertionError):
-        get_markdown_renderer()
 
 
 def test_get_extra_file_names(settings):

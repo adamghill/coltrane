@@ -32,7 +32,7 @@ def test_include_md(client, settings, tmp_path: Path):
 
     assert (
         """<h1 id="index">index</h1>
-<p><h1 id="partial">partial</h1>"""
+<h1 id="partial">partial</h1>"""
         in actual
     )
 
@@ -63,13 +63,11 @@ def test_include_md_loop(client, settings, tmp_path: Path):
     actual = response.content.decode()
     assert (
         """<h1 id="index">index</h1>
-<p>
-<h1 id="partial">partial</h1>
-
 
 <h1 id="partial">partial</h1>
 
-</p>"""
+
+<h1 id="partial">partial</h1>"""
         in actual
     )
 
@@ -108,9 +106,8 @@ variable: this-is-a-string-in-the-template
     actual = response.content.decode()
     assert (
         """<h1 id="index">index</h1>
-<p><h2 id="partial">partial</h2>
-<p>this-is-a-string-in-the-template</p>
-</p>"""
+<h2 id="partial">partial</h2>
+<p>this-is-a-string-in-the-template</p>"""
         in actual
     )
 
@@ -149,9 +146,8 @@ request: this-is-a-string-in-the-partial
 
     assert (
         """<h1 id="index">index</h1>
-<p><h2 id="partial">partial</h2>
-<p>this-is-a-string-in-the-partial</p>
-</p>"""
+<h2 id="partial">partial</h2>
+<p>this-is-a-string-in-the-partial</p>"""
         in actual
     )
 
