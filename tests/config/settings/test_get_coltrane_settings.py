@@ -3,7 +3,6 @@ from pathlib import Path
 import pytest
 
 from coltrane.config.settings import (
-    DEFAULT_COLTRANE_SETTINGS,
     get_coltrane_settings,
     get_content_directory,
     get_data_directory,
@@ -23,7 +22,7 @@ class TestSettings:
 
     def test_get_coltrane_settings_default(self, settings):
         del settings.COLTRANE
-        assert get_coltrane_settings() == DEFAULT_COLTRANE_SETTINGS
+        assert get_coltrane_settings() == {}
 
     def test_get_coltrane_settings_invalid_type(self, settings):
         settings.COLTRANE = "str"

@@ -1,10 +1,24 @@
 # Configuration
 
-`coltrane.toml` defines site architecture and configuration.
+`coltrane.toml` configures a site. It goes next to `app.py`, or in the `BASE_DIR` of an existing Django project.
 
-```{note}
-In previous versions of `coltrane`, configuration was done through environment variables or a `.env` file. Now, `coltrane.toml` is used for non-sensitive data and the `.env` file is only used for sensitive information.
-```
+## Where settings go
+
+Each setting has one place to go, which depends on how `coltrane` is used.
+
+| | Standalone site | Inside a Django project |
+|---|---|---|
+| `coltrane` settings, like `title` | `[coltrane]` in `coltrane.toml` | [`COLTRANE` in `settings.py`](settings.md) |
+| `sites` and `redirects` | `coltrane.toml` | `coltrane.toml` |
+| Secrets, and values that change for each deployment | [Environment variables or `.env`](env.md) | However the project already does it |
+| Other Django settings, like `LOGGING` | `initialize()` in `app.py` | `settings.py` |
+
+There are only two rules when a setting is in more than one place:
+
+1. The `COLTRANE_SITE_URL` and `COLTRANE_IS_SECURE` environment variables override everything else. Any other setting in a `COLTRANE_*` environment variable is ignored and logs a warning.
+2. The same setting in both `coltrane.toml` and the `COLTRANE` Django setting is an error.
+
+An unknown key in `coltrane.toml` is also an error.
 
 ## Example `coltrane.toml` file
 
@@ -114,6 +128,27 @@ Informs `coltrane` that it is served securely with SSL. Can be overridden by `CO
 ```toml
 [coltrane]
 is_secure = false
+```
+
+#### view_cache
+
+Caches the rendered HTML when `coltrane` dynamically serves `markdown`. Not used for static sites. Disabled by default.
+
+- `seconds`: How long to cache the HTML. Required.
+- `cache_name`: The name of the Django cache to use. Defaults to `"default"`.
+
+```toml
+[coltrane]
+view_cache = { seconds = 900, cache_name = "default" }
+```
+
+#### data_cache
+
+Caches the data from the `data` directory. It has the same options as `view_cache`. Disabled by default.
+
+```toml
+[coltrane]
+data_cache = { seconds = 900 }
 ```
 
 ### [[sites]] Section

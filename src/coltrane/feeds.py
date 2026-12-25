@@ -21,7 +21,9 @@ class ContentFeed(Feed):
         site_url = get_site_url()
 
         if not site_url:
-            raise AssertionError("COLTRANE_SITE_URL in .env or COLTRANE.SITE_URL in settings file is required")
+            raise AssertionError(
+                "`site_url` is required in coltrane.toml, `COLTRANE` Django settings, or COLTRANE_SITE_URL"
+            )
 
         return site_url
 

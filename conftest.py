@@ -5,14 +5,11 @@ import pytest
 from django.conf import settings
 
 from coltrane.config.coltrane import Config
-from coltrane.config.settings import DEFAULT_COLTRANE_SETTINGS, reset_config_cache
+from coltrane.config.settings import reset_config_cache
 
 
 def get_coltrane_settings():
-    coltrane_settings = deepcopy(DEFAULT_COLTRANE_SETTINGS)
-    coltrane_settings["SITE_URL"] = "http://localhost"
-
-    return coltrane_settings
+    return {"SITE_URL": "http://localhost"}
 
 
 def pytest_configure():

@@ -2,7 +2,6 @@ import logging
 from enum import Enum
 from os import environ
 from pathlib import Path
-from typing import get_type_hints
 
 import msgspec
 from django.http import HttpRequest
@@ -12,9 +11,17 @@ from coltrane.config.coltrane.configurators.templates import TemplatesConfigurat
 
 logger = logging.getLogger(__name__)
 
+ENV_SETTINGS = ("is_secure", "site_url")
+"""Settings that can change for each deployment, so they can be overridden by `COLTRANE_*` environment variables."""
+
 
 class Base(msgspec.Struct, forbid_unknown_fields=True, dict=True):
     pass
+
+
+class CacheConfig(Base):
+    seconds: int
+    cache_name: str = "default"
 
 
 class Coltrane(Base):
@@ -27,6 +34,8 @@ class Coltrane(Base):
     data_directory: str = "data"
     description: str | None = None
     title: str | None = None
+    view_cache: CacheConfig | None = None
+    data_cache: CacheConfig | None = None
 
 
 class Redirect(Base):
@@ -136,31 +145,27 @@ class Config(Base):
     def get_templates_settings(self) -> list[dict]:
         return TemplatesConfigurator(self).get_settings()
 
-    def update_from_settings(self):
-        # TODO: Parse Django settings and add them to coltrane here?
-        pass
-
     def update_from_env(self):
-        """Override coltrane.coltrane config with environment variables"""
+        """Override the config with environment variables."""
 
-        type_hints = get_type_hints(type(self.coltrane))
+        self.env_keys = set()
 
-        # Only allow IS_SECURE and SITE_URL from environment variables
-        allowed_env_keys = ["IS_SECURE", "SITE_URL"]
+        for name in Coltrane.__struct_fields__:
+            env_name = f"COLTRANE_{name.upper()}"
+            value = environ.get(env_name)
 
-        for key in environ.keys():
-            if key.startswith("COLTRANE_"):
-                coltrane_key = key.replace("COLTRANE_", "").upper()
-                value = environ[key]
+            if not value:
+                continue
 
-                if coltrane_key in allowed_env_keys and hasattr(self.coltrane, coltrane_key.lower()):
-                    if coltrane_key.lower() in type_hints:
-                        key_type = type_hints[coltrane_key.lower()]
+            if name not in ENV_SETTINGS:
+                logger.warning(f"{env_name} is ignored. Set `{name}` in coltrane.toml or Django settings instead.")
+                continue
 
-                        if isinstance(value, str) and key_type is bool:
-                            value = "true" == value.lower()
+            if name == "is_secure":
+                value = value.lower() == "true"
 
-                        setattr(self.coltrane, coltrane_key.lower(), value)
+            setattr(self.coltrane, name, value)
+            self.env_keys.add(name)
 
     def __post_init__(self):
         """Called after the object has been instantiated."""
@@ -171,5 +176,5 @@ class Config(Base):
             if site.folder != "":
                 self.site_type = Config.SiteType.SITES
 
-        self.update_from_settings()  # this is currently a no-op
+        self.toml_keys = set()
         self.update_from_env()

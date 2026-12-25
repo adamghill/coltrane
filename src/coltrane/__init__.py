@@ -13,7 +13,9 @@ from django.core.handlers.wsgi import WSGIHandler
 from django.core.management import execute_from_command_line
 from dotenv import load_dotenv
 
-from coltrane.config.settings import DEFAULT_COLTRANE_SETTINGS, get_config
+from coltrane.config.coltrane import Coltrane
+from coltrane.config.settings import get_config
+from coltrane.exceptions import ColtraneSettingError
 from coltrane.module_finder import (
     is_django_compressor_installed,
     is_django_unicorn_installed,
@@ -55,13 +57,6 @@ DEFAULT_INSTALLED_APPS = [
     "django_fastdev",
     "coltrane",
 ]
-
-COLTRANE_SETTINGS_THAT_ARE_ARRAYS = ("EXTRA_FILE_NAMES",)
-COLTRANE_SETTINGS_THAT_ARE_BOOLEANS = (
-    "DISABLE_WILDCARD_TEMPLATES",
-    "IS_SECURE",
-    "DATA_JSON5",
-)
 
 
 def _get_current_command():
@@ -169,57 +164,16 @@ def _get_from_env(env_name: str) -> list[str]:
     return env_values
 
 
-def _set_coltrane_setting(settings: dict, initialize_settings: dict, setting_name: str) -> dict:
+def _check_coltrane_settings(django_settings: dict[str, Any]) -> None:
     """
-    Sets a setting on the `COLTRANE` dictionary that is in the environment or passed
-    in to `initialize`. Environment takes precedence.
-
-    For example:
-    - `COLTRANE_TITLE=Awesome Blog 1` in `.env` equals `COLTRANE['TITLE'] = 'Awesome Blog 1'` in settings
-    - `initialize(COLTRANE_TITLE='Awesome Blog 2')` equals `COLTRANE['TITLE'] = 'Awesome Blog 2'` in settings
-    - `COLTRANE_TITLE=Awesome Blog 3` in `.env` and `initialize(COLTRANE_TITLE='Awesome Blog 4')` equals
-        `COLTRANE['TITLE'] = 'Awesome Blog 3'` in settings
+    Check that `initialize` is not passed anything that belongs in `coltrane.toml`.
     """
 
-    coltrane_setting_name = f"COLTRANE_{setting_name}"
-    value = getenv(coltrane_setting_name) or initialize_settings.get(coltrane_setting_name)
+    for name in Coltrane.__struct_fields__:
+        key = name.upper()
 
-    if value:
-        # Make sure there is a `COLTRANE` setting
-        if "COLTRANE" not in settings:
-            settings["COLTRANE"] = {}
-
-        if setting_name in COLTRANE_SETTINGS_THAT_ARE_ARRAYS:
-            settings["COLTRANE"][setting_name] = value.split(",")
-        elif setting_name in COLTRANE_SETTINGS_THAT_ARE_BOOLEANS:
-            settings["COLTRANE"][setting_name] = False
-
-            if isinstance(value, str):
-                settings["COLTRANE"][setting_name] = value.lower() == "true"
-            elif isinstance(value, bool):
-                settings["COLTRANE"][setting_name] = value is True
-        else:
-            settings["COLTRANE"][setting_name] = value
-
-    return settings
-
-
-def _get_from_env_or_settings(django_settings: dict, key: str, default: Any) -> Any:
-    """
-    Get a setting from (in precedence order) the environment or the `COLTRANE` dictionary
-    in settings. Normal `get_config_settings()` method does not work because it requires
-    the Django settings to be configured.
-    """
-
-    val = default
-
-    if setting_value := django_settings.get("COLTRANE", {}).get(key):
-        val = setting_value
-
-    if environment_value := getenv(f"COLTRANE_{key}"):
-        val = environment_value
-
-    return val
+        if f"COLTRANE_{key}" in django_settings or key in django_settings.get("COLTRANE", {}):
+            raise ColtraneSettingError(f"`{key}` cannot be passed to `initialize()`. Set `{name}` in coltrane.toml.")
 
 
 def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str, Any]:
@@ -273,12 +227,10 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         installed_apps.append("django_browser_reload")
 
         # Add content to "staticfiles" so django-browser-reload can monitor it
-        content_directory = _get_from_env_or_settings(
-            django_settings, "CONTENT_DIRECTORY", config.coltrane.content_directory
-        )
+        content_directory = config.coltrane.content_directory
 
         # Add data to "staticfiles" so django-browser-reload can monitor it
-        data_directory = _get_from_env_or_settings(django_settings, "DATA_DIRECTORY", config.coltrane.data_directory)
+        data_directory = config.coltrane.data_directory
 
         # Add content and data to staticfiles for each site so that they can be monitored by django-browser-reload
         for site in config.sites:
@@ -323,15 +275,11 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
                 "level": "ERROR",
             },
         },
-        "COLTRANE": DEFAULT_COLTRANE_SETTINGS,
+        "COLTRANE": {},
         # Hard-coding `SETTINGS_MODULE` even though it kind of doesn't make sense, but
         # is needed for rendering a nice 500 page on local when debugging
         "SETTINGS_MODULE": "coltrane",
     }
-
-    # Check for `COLTRANE` settings in env variables or passed into app.initialize()
-    for setting_name in DEFAULT_COLTRANE_SETTINGS.keys():
-        default_settings = _set_coltrane_setting(default_settings, django_settings, setting_name)
 
     if is_whitenoise_installed():
         default_settings["WHITENOISE_MANIFEST_STRICT"] = False
@@ -396,6 +344,8 @@ def initialize(**django_settings) -> WSGIHandler:
     """
     Initializes the Django static site.
     """
+
+    _check_coltrane_settings(django_settings)
 
     base_dir = _get_base_dir(django_settings.get("BASE_DIR"))
     _load_environment_variables(base_dir=base_dir, django_settings=django_settings)

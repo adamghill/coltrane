@@ -2,6 +2,8 @@
 
 For local web development `coltrane` uses an `.env` file in the base directory for potentially sensitive settings. When deployed to production, those settings would be retrieved from environment variables (following the [12-factor app](https://12factor.net/config) method).
 
+Only `COLTRANE_SITE_URL` and `COLTRANE_IS_SECURE` override [`coltrane.toml`](configuration.md) or Django settings. Other `coltrane` settings cannot be environment variables.
+
 ## Example `.env` file
 
 ```shell
@@ -40,7 +42,7 @@ ALLOWED_HOSTS=coltrane.com
 
 ### COLTRANE_SITE_URL
 
-The hosting domain's scheme and domain. Required.
+The hosting domain's scheme and domain. Required for RSS and static sites, unless `site_url` is already configured.
 
 ```shell
 COLTRANE_SITE_URL=https://coltrane.com

@@ -20,9 +20,10 @@ def test_site_url(monkeypatch):
     assert config.coltrane.site_url == "https://env.example.com"
 
 
-def test_other_settings_are_ignored(monkeypatch):
+def test_other_settings_are_ignored(monkeypatch, caplog):
     monkeypatch.setenv("COLTRANE_TITLE", "env")
 
     config = Config(coltrane=Coltrane(title="toml"))
 
     assert config.coltrane.title == "toml"
+    assert "COLTRANE_TITLE is ignored" in caplog.text

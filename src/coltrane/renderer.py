@@ -16,6 +16,7 @@ from coltrane.config.paths import get_content_directory
 from coltrane.config.settings import (
     get_config,
     get_site_url,
+    get_template_settings,
 )
 from coltrane.retriever import get_data
 from coltrane.utils import convert_to_datetime
@@ -47,7 +48,9 @@ class StaticRequest(HttpRequest):
         site_url = get_site_url()
 
         if not site_url:
-            raise AssertionError("COLTRANE_SITE_URL in .env or COLTRANE.SITE_URL in settings file is required")
+            raise AssertionError(
+                "`site_url` is required in coltrane.toml, `COLTRANE` Django settings, or COLTRANE_SITE_URL"
+            )
 
         return site_url
 
@@ -142,7 +145,7 @@ class MarkdownRenderer:
             raise AssertionError("Missing site")
 
         (html, metadata) = self.get_html_and_markdown(slug, site)
-        context = {"debug": settings.DEBUG, "coltrane": settings.COLTRANE}
+        context = {"debug": settings.DEBUG, "coltrane": get_template_settings()}
 
         # Start with any metadata from the markdown frontmatter
         context.update(metadata)

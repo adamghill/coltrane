@@ -3,17 +3,18 @@ from os import environ
 from pathlib import Path
 from unittest.mock import ANY, Mock, patch
 
+import pytest
 from django.template.library import InvalidTemplateLibrary
 
 from coltrane import (
     DEFAULT_CACHES_SETTINGS,
-    DEFAULT_COLTRANE_SETTINGS,
     DEFAULT_INSTALLED_APPS,
     DEFAULT_MIDDLEWARE,
     # _get_default_template_settings,
     initialize,
 )
 from coltrane.config.settings import get_config
+from coltrane.exceptions import ColtraneSettingError
 
 base_dir = Path(".")
 config = get_config()
@@ -36,7 +37,7 @@ DEFAULT_SETTINGS = {
     "STATICFILES_FINDERS": ANY,
     "TIME_ZONE": ANY,
     "LOGGING": ANY,
-    "COLTRANE": deepcopy(DEFAULT_COLTRANE_SETTINGS),
+    "COLTRANE": {},
     "SETTINGS_MODULE": "coltrane",
     "ENV": ANY,
 }
@@ -294,3 +295,12 @@ def test_staticfiles_dirs_data(_configure_settings, tmp_path: Path):
     expected["STATICFILES_DIRS"] = [tmp_path]
 
     _configure_settings.assert_called_once_with(expected)
+
+
+@pytest.mark.parametrize("kwargs", [{"COLTRANE_TITLE": "test"}, {"COLTRANE": {"TITLE": "test"}}])
+@patch("coltrane._configure_settings")
+def test_setting_that_belongs_in_coltrane_toml(_configure_settings, kwargs):
+    with pytest.raises(ColtraneSettingError, match="Set `title` in coltrane.toml"):
+        initialize(**kwargs)
+
+    _configure_settings.assert_not_called()

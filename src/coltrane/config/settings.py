@@ -1,24 +1,12 @@
 from os import getenv
 from pathlib import Path
+from typing import Any
 
 import msgspec
 from django.conf import settings
 
-from coltrane.config.coltrane import Config
-from coltrane.exceptions import ColtraneConfigParseError
-
-# Used to look at environment variables to merge into settings
-DEFAULT_COLTRANE_SETTINGS = {
-    "TITLE": "",
-    "DESCRIPTION": "",
-    "SITE_URL": "",
-    "EXTRA_FILE_NAMES": [],
-    "CONTENT_DIRECTORY": "content",
-    "DATA_DIRECTORY": "data",
-    "DISABLE_WILDCARD_TEMPLATES": False,
-    "IS_SECURE": False,
-    "DATA_JSON5": False,
-}
+from coltrane.config.coltrane import CacheConfig, Coltrane, Config
+from coltrane.exceptions import ColtraneConfigParseError, ColtraneSettingError
 
 
 def get_coltrane_settings() -> dict:
@@ -32,7 +20,60 @@ def get_coltrane_settings() -> dict:
 
         return settings.COLTRANE
 
-    return DEFAULT_COLTRANE_SETTINGS
+    return {}
+
+
+def get_setting(key: str) -> Any:
+    """
+    Get a setting from, in order:
+
+    1. a `COLTRANE_*` environment variable, only for `ENV_SETTINGS`
+    2. either the `COLTRANE` Django setting or `coltrane.toml`, but not both
+    3. the default
+    """
+
+    coltrane_settings = get_coltrane_settings()
+    config = get_config()
+    name = key.lower()
+
+    if key in coltrane_settings and name in config.toml_keys:
+        raise ColtraneSettingError(
+            f"`{name}` is in both coltrane.toml and the `COLTRANE` Django setting. Remove one of them."
+        )
+
+    if key in coltrane_settings and name not in config.env_keys:
+        return coltrane_settings[key]
+
+    return getattr(config.coltrane, name)
+
+
+def get_cache_settings(key: str) -> dict:
+    """
+    Get the settings for a cache, i.e. `VIEW_CACHE` or `DATA_CACHE`.
+    """
+
+    cache_settings = get_setting(key)
+
+    if isinstance(cache_settings, CacheConfig):
+        return {"SECONDS": cache_settings.seconds, "CACHE_NAME": cache_settings.cache_name}
+
+    return cache_settings or {}
+
+
+def get_template_settings() -> dict:
+    """
+    Get all settings to be used in a template.
+    """
+
+    template_settings = get_coltrane_settings().copy()
+
+    for name in Coltrane.__struct_fields__:
+        value = get_setting(name.upper())
+
+        # Prevent "None" from being displayed in a template
+        template_settings[name.upper()] = "" if value is None else value
+
+    return template_settings
 
 
 def get_site_url() -> str | None:
@@ -40,7 +81,7 @@ def get_site_url() -> str | None:
     Get the configured site.
     """
 
-    return get_coltrane_settings().get("SITE_URL", get_config().coltrane.site_url)
+    return get_setting("SITE_URL")
 
 
 def get_title() -> str | None:
@@ -48,7 +89,7 @@ def get_title() -> str | None:
     Get the configured title.
     """
 
-    return get_coltrane_settings().get("TITLE", get_config().coltrane.title)
+    return get_setting("TITLE")
 
 
 def get_description() -> str | None:
@@ -56,7 +97,7 @@ def get_description() -> str | None:
     Get the configured description.
     """
 
-    return get_coltrane_settings().get("DESCRIPTION", get_config().coltrane.description)
+    return get_setting("DESCRIPTION")
 
 
 def get_data_directory() -> str:
@@ -64,7 +105,7 @@ def get_data_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("DATA_DIRECTORY", get_config().coltrane.data_directory)
+    return get_setting("DATA_DIRECTORY")
 
 
 def get_content_directory() -> str:
@@ -72,29 +113,23 @@ def get_content_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("CONTENT_DIRECTORY", get_config().coltrane.content_directory)
+    return get_setting("CONTENT_DIRECTORY")
 
 
 def get_extra_file_names() -> list[str]:
-    extra_file_names = get_coltrane_settings().get("EXTRA_FILE_NAMES", [])
-
-    # Fall back to config
-    if not extra_file_names:
-        extra_file_names = get_config().coltrane.extra_file_names
-
-    return extra_file_names
+    return get_setting("EXTRA_FILE_NAMES")
 
 
 def get_disable_wildcard_templates() -> bool:
-    return get_coltrane_settings().get("DISABLE_WILDCARD_TEMPLATES", get_config().coltrane.disable_wildcard_templates)
+    return get_setting("DISABLE_WILDCARD_TEMPLATES")
 
 
 def get_is_secure() -> bool:
-    return get_coltrane_settings().get("IS_SECURE", get_config().coltrane.is_secure)
+    return get_setting("IS_SECURE")
 
 
 def get_data_json_5() -> bool:
-    return get_coltrane_settings().get("DATA_JSON5", get_config().coltrane.data_json5)
+    return get_setting("DATA_JSON5")
 
 
 # Global config object that is cached in the module
@@ -136,8 +171,10 @@ def get_config(base_dir: Path | None = None) -> Config:
     for path in potential_config_file_paths:
         if path.exists():
             try:
-                config = msgspec.toml.decode(path.read_bytes(), type=Config)
+                data = path.read_bytes()
+                config = msgspec.toml.decode(data, type=Config)
 
+                config.toml_keys = set(msgspec.toml.decode(data).get("coltrane", {}))
                 config.base_dir = base_dir
                 config.config_file_name = config_file_name
                 config.config_file_path = path

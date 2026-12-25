@@ -51,6 +51,7 @@ def test_item_link_site_with_slash(settings, tmp_path: Path):
 
 def test_item_link_site_with_slash_config(settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
+    settings.COLTRANE = {}
 
     (tmp_path / "coltrane.toml").write_text("""
 [coltrane]

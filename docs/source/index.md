@@ -122,6 +122,7 @@ django-app/integration
 :hidden:
 
 cli
+configuration
 env
 settings
 ```

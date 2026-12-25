@@ -106,6 +106,9 @@ def create(force):
         with env_file.open("a") as f:
             f.write(f"SECRET_KEY={get_random_secret_key()}")
 
+        click.secho(f"- Create {APP_DIR}/coltrane.toml")
+        _copy_file("coltrane.toml", in_app_dir=True)
+
         click.secho(f"- Create {APP_DIR}/.watchmanconfig")
         _copy_file(".watchmanconfig", in_app_dir=True)
 

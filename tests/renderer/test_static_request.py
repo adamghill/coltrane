@@ -14,6 +14,7 @@ def test_static_request_scheme(settings):
 
 def test_static_request_scheme_config(settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
+    settings.COLTRANE = {}
 
     (tmp_path / "coltrane.toml").write_text("""
 [coltrane]
@@ -34,6 +35,7 @@ def test_static_request_get_host(settings):
 
 def test_static_request_get_host_config(settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
+    settings.COLTRANE = {}
 
     (tmp_path / "coltrane.toml").write_text("""
 [coltrane]

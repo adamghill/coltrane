@@ -6,11 +6,34 @@ Python 3.11 and Django 5.2 are now the minimum versions.
 
 ## Settings
 
+Each setting now has [one place to go](configuration.md#where-settings-go).
+
+For a standalone site, move `coltrane` settings from `.env` and `initialize()` to `coltrane.toml`, next to `app.py`.
+
+```shell
+# before: .env
+COLTRANE_TITLE=My Awesome Site
+COLTRANE_EXTRA_FILE_NAMES=robots.txt,sitemap.xml
+```
+
+```toml
+# after: coltrane.toml
+[coltrane]
+title = "My Awesome Site"
+extra_file_names = ["robots.txt", "sitemap.xml"]
+```
+
+- `COLTRANE_SITE_URL` and `COLTRANE_IS_SECURE` still work as environment variables. Any other setting in a `COLTRANE_*` environment variable is ignored and logs a warning.
+- `initialize()` raises an error for `coltrane` settings, like `COLTRANE_TITLE` or `COLTRANE={"TITLE": ...}`. Other Django settings still work.
+- `VIEW_CACHE` is `view_cache = { seconds = 900 }`.
+
+Inside a Django project, keep using `COLTRANE` in `settings.py`. The same setting in both `COLTRANE` and `coltrane.toml` is an error.
+
 Remove these because there is only one renderer and its features are always on:
 
-- `MARKDOWN_RENDERER` and `MISTUNE_PLUGINS` in `COLTRANE` settings or `initialize()`
+- `MARKDOWN_RENDERER` and `MISTUNE_PLUGINS` in `COLTRANE` settings
 - `COLTRANE_MARKDOWN_RENDERER` in `.env`
-- `mistune_plugins` in `coltrane.toml`, which is now an error
+- `markdown_renderer` and `mistune_plugins` in `coltrane.toml`, which are now an error
 
 ## Syntax to replace
 

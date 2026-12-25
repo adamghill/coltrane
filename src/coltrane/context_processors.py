@@ -1,10 +1,8 @@
-from django.conf import settings
-
-from coltrane.config.settings import get_config
+from coltrane.config.settings import get_config, get_template_settings
 
 
 def coltrane(request):
-    coltrane_settings = settings.COLTRANE.copy()
+    coltrane_settings = get_template_settings()
 
     if hasattr(request, "site"):
         site = request.site
