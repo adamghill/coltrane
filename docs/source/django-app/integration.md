@@ -62,38 +62,3 @@ urlpatterns = [
     path("rss.xml", ContentFeed()),
 ]
 ```
-
-## Multiple sites
-
-To serve [multiple sites](../custom-sites.md) from an existing Django project, put `coltrane.toml` and the folder for each site in `BASE_DIR`. Then, change the settings file.
-
-```python
-from coltrane.config.settings import get_config
-
-MIDDLEWARE = [
-    "coltrane.middleware.SiteMiddleware",
-    # other middleware here
-]
-
-# This replaces the existing `TEMPLATES`
-TEMPLATES = get_config(BASE_DIR).get_templates_settings()
-
-for engine in TEMPLATES:
-    # Add any other context processors that the project uses, e.g. for the Django admin
-    engine["OPTIONS"]["context_processors"] += [
-        "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
-    ]
-
-STATICFILES_FINDERS = [
-    "django.contrib.staticfiles.finders.FileSystemFinder",
-    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-    "coltrane.finders.ColtraneSiteFinder",
-]
-```
-
-- `SiteMiddleware` makes code that does not know about sites, like `django-unicorn` or Django's error views, use the current site's templates. Without it, they could use a template from another site. Put it first so that templates rendered by other middleware also use the current site.
-- `TEMPLATES` needs a [template engine for each site](../custom-sites.md#templates). Shared templates go in `BASE_DIR / "templates"`.
-- `ColtraneSiteFinder` finds the files for the `site_static` template tag.
-
-A standalone site does not need any of this because `initialize()` does it automatically.

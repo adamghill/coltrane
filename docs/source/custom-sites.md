@@ -1,5 +1,11 @@
 # Custom Sites
 
+```{note}
+Multiple sites are only supported for standalone sites, not inside an existing Django project.
+
+The `build` management command only outputs the default site: the one with `"*"` in its `hosts`, or the first site in `coltrane.toml`.
+```
+
 ## Directory Structure
 
 `coltrane` can serve multiple domains from a single project. To do this, create a `sites` directory and add a `coltrane.toml` file to it.
@@ -74,8 +80,6 @@ Each site has its own [Django template engine](https://docs.djangoproject.com/en
 3. installed apps
 
 `{% include %}`, `{% extends %}`, and error templates, like `404.html`, all work this way. A site cannot use the templates or `templatetags` from another site.
-
-This is set up automatically for standalone sites. An existing Django project [needs a few settings](django-app/integration.md#multiple-sites).
 
 Outside of a request, use the name of the site's folder to get its templates.
 
