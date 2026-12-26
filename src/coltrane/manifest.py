@@ -3,10 +3,9 @@ from dataclasses import dataclass
 from hashlib import md5 as md5_hash
 from pathlib import Path
 
-from django.template.loader import render_to_string
-
 from coltrane.config.paths import get_output_directory, get_staticfiles_json
 from coltrane.renderer import MarkdownRenderer, StaticRequest
+from coltrane.template_engines import get_template_engine
 
 
 @dataclass
@@ -120,7 +119,7 @@ class ManifestItem:
         request = StaticRequest(path=self.url_slug)
 
         (template, context) = MarkdownRenderer.instance().render_markdown(self.slug, request)
-        rendered_html = render_to_string(template, context)
+        rendered_html = get_template_engine(request).get_template(template).render(context)
 
         return rendered_html
 

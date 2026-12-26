@@ -7,7 +7,8 @@ import frontmatter
 from dj_md import convert_markdown
 from django.conf import settings
 from django.http import HttpRequest
-from django.template import engines
+from django.template import Engine
+from django.template.context import make_context
 from django.utils.html import mark_safe  # type: ignore
 from django.utils.timezone import now
 
@@ -19,6 +20,7 @@ from coltrane.config.settings import (
     get_template_settings,
 )
 from coltrane.retriever import get_data
+from coltrane.template_engines import get_template_engine
 from coltrane.utils import convert_to_datetime
 
 logger = logging.getLogger(__name__)
@@ -100,16 +102,18 @@ class MarkdownRenderer:
 
         return (content, metadata)
 
-    def render_html_with_django(self, html: str, context: dict, request: HttpRequest = None) -> str:
+    def render_html_with_django(
+        self, html: str, context: dict, request: HttpRequest = None, engine: Engine | None = None
+    ) -> str:
         """
         Takes the rendered HTML from the markdown and use Django to fill in any template
-        variables from the `context` dictionary.
+        variables from the `context` dictionary. Uses the template engine for the request's site by default.
         """
 
-        django_engine = engines["django"]
-        template = django_engine.from_string(html)
+        engine = engine or get_template_engine(request).engine
+        template = engine.from_string(html)
 
-        return str(template.render(context=context, request=request))
+        return str(template.render(make_context(context, request, autoescape=engine.autoescape)))
 
     def get_html_and_markdown(self, slug: str, site: Site) -> tuple[str, dict]:
         (html, metadata) = self._get_markdown_content_as_html(slug, site)

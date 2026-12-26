@@ -135,34 +135,15 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
             logger.debug(f"potential_slugs: {potential_slugs}")
 
             (template, context) = _render_markdown_for_potential_slugs(potential_slugs=potential_slugs, request=request)
-
-            template = site.get_template_name(template_name=template, verify=True)
     except FileNotFoundError:
-        potential_templates = []
-
-        if site and site.is_custom:
-            potential_templates.extend(
-                [
-                    f"{site.folder}/templates/{slug}.html",
-                    f"{site.folder}/templates/{slug_with_index}.html",
-                ]
-            )
-
-        # Typical templates based on the slug
-        potential_templates.extend([f"{slug}.html", f"{slug_with_index}.html"])
+        potential_templates = [f"{slug}.html", f"{slug_with_index}.html"]
 
         if get_disable_wildcard_templates() is False:
-            potential_wildcard_templates = get_potential_wildcard_templates(slug)
-
-            if site and site.is_custom:
-                potential_wildcard_templates = [f"{site.folder}/templates/{t}" for t in potential_wildcard_templates]
-                potential_templates.extend(potential_wildcard_templates)
-            else:
-                potential_templates.extend(potential_wildcard_templates)
+            potential_templates.extend(get_potential_wildcard_templates(slug))
 
         try:
             logger.debug(f"potential_templates: {potential_templates}")
-            selected_template = select_template(potential_templates)
+            selected_template = select_template(potential_templates, using=site.engine_name)
 
             logger.debug(f"selected_template: {selected_template}")
             template = selected_template.template.name
@@ -190,6 +171,7 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
         request,
         template,
         context=context,
+        using=site.engine_name,
     )
 
     view_cache = ViewCache()
@@ -280,4 +262,5 @@ def sitemap(request):
         {"urlset": urls},
         content_type=content_type,
         headers=headers,
+        using=site.engine_name,
     )

@@ -271,7 +271,7 @@ This is a partial
     (settings.BASE_DIR / "templates/include-1.html").write_text("""
 template 1
 
-{% site_include '_partial.html' %}
+{% include '_partial.html' %}
 """)
 
     response = client.get("/include-1")

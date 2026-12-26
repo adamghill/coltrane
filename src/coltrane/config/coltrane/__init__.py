@@ -5,7 +5,6 @@ from pathlib import Path
 
 import msgspec
 from django.http import HttpRequest
-from django.template.loader import select_template
 
 from coltrane.config.coltrane.configurators.templates import TemplatesConfigurator
 
@@ -75,20 +74,11 @@ class Site(Base):
     def is_custom(self):
         return self.config.has_custom_sites and self.folder != ""
 
-    def get_template_name(self, template_name: str, *, verify: bool = True):
-        if template_name in ["coltrane/content.html", "coltrane/base.html"]:
-            return template_name
+    @property
+    def engine_name(self) -> str:
+        """The name of the Django template engine for this site."""
 
-        if self.is_custom:
-            # Do not include `base_dir`, which is already a template directory. When it is ".", the name would
-            # start with "./" and Django would look for it relative to the current template.
-            template_name = f"{self.folder}/templates/{template_name}"
-
-        if verify:
-            selected_template = select_template([template_name])
-            template_name = selected_template.template.name
-
-        return template_name
+        return self.folder if self.is_custom else "django"
 
 
 class Config(Base):

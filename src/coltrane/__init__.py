@@ -41,6 +41,7 @@ DEFAULT_CACHES_SETTINGS = {
 
 DEFAULT_MIDDLEWARE = [
     "coltrane.middleware.IsSecureMiddleware",
+    "coltrane.middleware.SiteMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "django.middleware.http.ConditionalGetMiddleware",
@@ -301,7 +302,8 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
             "compressor.finders.CompressorFinder",
         )
 
-        default_settings["TEMPLATES"][0]["OPTIONS"]["builtins"].append("compressor.templatetags.compress")
+        for template_settings in default_settings["TEMPLATES"]:
+            template_settings["OPTIONS"]["builtins"].append("compressor.templatetags.compress")
 
         if _get_current_command() == "compress":
             default_settings["COMPRESS_OFFLINE"] = True

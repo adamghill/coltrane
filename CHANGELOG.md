@@ -3,8 +3,10 @@
 ## 1.0.0-dev
 - Remove support for `redirects.json` file. Redirects are now configured in `coltrane.toml`.
 - Better multiple site support.
-- Explicit static, includes, template tags to prevent overriding Django's default behavior.
-- Fix `site_include` and `site_extends` when the base directory is `.`.
+- Each site has its own Django template engine, so `include`, `extends`, and error templates like `404.html` use the current site's templates.
+- Sites can no longer serve templates from another site.
+- Fix `build` for markdown with a custom `template` in a custom site.
+- Add `site_static` for a site's static files, instead of overriding Django's `static`.
 - Fix `sitemap.xml` and `rss.xml` when there is no `content` directory.
 - Fix `coltrane.toml` settings being ignored for standalone sites.
 - Add `view_cache` and `data_cache` to `coltrane.toml`.

@@ -3,13 +3,15 @@ from django.core.handlers.wsgi import WSGIRequest
 from django.http import Http404
 from django.template.base import Node, SafeString
 from django.template.exceptions import TemplateSyntaxError
-from django.template.loader_tags import construct_relative_path, do_extends, do_include
+from django.template.loader_tags import construct_relative_path
 from django.templatetags.static import StaticNode
 from django.utils.safestring import mark_safe
 
 from coltrane.config.settings import get_config
+from coltrane.exceptions import MissingSiteError
 from coltrane.renderer import MarkdownRenderer
 from coltrane.retriever import get_content_directory, get_content_paths
+from coltrane.template_engines import find_site
 
 register = template.Library()
 
@@ -146,15 +148,12 @@ class IncludeMarkdownNode(Node):
 
         template_name = self.template.resolve(context)
 
-        # If the current request is for a custom site, target that site's template folder
-        if request := context.get("request"):
-            template_name = get_config().get_site(request).get_template_name(template_name, verify=False)
-
         cache = context.render_context.dicts[0].setdefault(self, {})
+        engine = context.template.engine
         template = cache.get(template_name)
 
         if template is None:
-            template = context.template.engine.select_template((template_name,))
+            template = engine.select_template((template_name,))
             cache[template_name] = template
 
         (html, metadata) = MarkdownRenderer.instance().render_markdown_path(template.origin.name)
@@ -164,7 +163,7 @@ class IncludeMarkdownNode(Node):
                 if key not in metadata:
                     metadata[key] = value
 
-        return MarkdownRenderer.instance().render_html_with_django(html, metadata)
+        return MarkdownRenderer.instance().render_html_with_django(html, metadata, engine=engine)
 
 
 @register.tag("include_md")
@@ -190,51 +189,6 @@ def do_include_md(parser, token):
     return IncludeMarkdownNode(
         parser.compile_filter(bits[1]),
     )
-
-
-class TemplateNameWrapper:
-    """
-    A wrapper for a template name (usually a `FilterExpression`) that resolves
-    to a site-specific template name if a request is in the context.
-    """
-
-    def __init__(self, wrapped):
-        self.wrapped = wrapped
-
-    def resolve(self, context, ignore_failures=False):
-        template_name = self.wrapped.resolve(context, ignore_failures)
-
-        if isinstance(template_name, str | SafeString):
-            if request := context.get("request"):
-                template_name = get_config().get_site(request).get_template_name(template_name, verify=False)
-
-        return template_name
-
-    def __getattr__(self, name):
-        return getattr(self.wrapped, name)
-
-
-@register.tag("site_include")
-def do_site_include(parser, token):
-    """
-    Load a template and render it with the current context. You can pass
-    additional context using keyword arguments.
-
-    Example:
-        {% site_include "foo/some_include" %}
-        {% site_include "foo/some_include" with bar="BAZZ!" baz="BING!" %}
-
-    Use the `only` argument to exclude the current context when rendering
-    the included template::
-
-        {% site_include "foo/some_include" only %}
-        {% site_include "foo/some_include" with bar="1" only %}
-    """
-
-    node = do_include(parser, token)
-    node.template = TemplateNameWrapper(node.template)
-
-    return node
 
 
 @register.filter(name="to_html", is_safe=True)
@@ -316,16 +270,17 @@ class SiteStaticNode(StaticNode):
     def url(self, context):
         path = self.path.resolve(context)
 
-        if "request" in context:
-            request = context["request"]
+        site = find_site(context.get("request"))
 
-            coltrane = get_config()
-            site = coltrane.get_site(request)
+        if site is None:
+            raise MissingSiteError(
+                f"`site_static` cannot find the site for '{path}'. Add `request` to the template's context."
+            )
 
-            path = f"static/{path}"
+        path = f"static/{path}"
 
-            if site.is_custom:
-                path = f"{site.folder}/{path}"
+        if site.is_custom:
+            path = f"{site.folder}/{path}"
 
         return self.handle_simple(path)
 
@@ -350,21 +305,3 @@ def do_site_static(parser, token):
     """
 
     return SiteStaticNode.handle_token(parser, token)
-
-
-@register.tag("site_extends")
-def do_site_extends(parser, token):
-    """
-    Signal that this template extends a parent template.
-
-    This tag may be used in two ways: ``{% site_extends "base" %}`` (with quotes)
-    uses the literal value "base" as the name of the parent template to extend,
-    or ``{% site_extends variable %}`` uses the value of ``variable`` as either the
-    name of the parent template to extend (if it evaluates to a string) or as
-    the parent template itself (if it evaluates to a Template object).
-    """
-
-    node = do_extends(parser, token)
-    node.parent_name = TemplateNameWrapper(node.parent_name)
-
-    return node
