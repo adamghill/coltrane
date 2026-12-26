@@ -300,7 +300,7 @@ def test_staticfiles_dirs_data(_configure_settings, tmp_path: Path):
 @pytest.mark.parametrize("kwargs", [{"COLTRANE_TITLE": "test"}, {"COLTRANE": {"TITLE": "test"}}])
 @patch("coltrane._configure_settings")
 def test_setting_that_belongs_in_coltrane_toml(_configure_settings, kwargs):
-    with pytest.raises(ColtraneSettingError, match="Set `title` in coltrane.toml"):
+    with pytest.raises(ColtraneSettingError, match=r"Set `title` in coltrane\.toml"):
         initialize(**kwargs)
 
     _configure_settings.assert_not_called()
