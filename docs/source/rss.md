@@ -6,7 +6,7 @@
 
 RSS requires an absolute URL so `coltrane` needs to know the domain for the site.
 
-`COLTRANE_SITE_URL` needs to be set in the `.env` file.
+Set [`site_url`](configuration.md#coltrane) in `coltrane.toml`, or the `COLTRANE_SITE_URL` environment variable.
 
 ## Django app configuration
 

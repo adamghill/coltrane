@@ -66,7 +66,7 @@ def get_data(site: Site) -> dict:
     cache_key = ""
 
     if data_cache.is_enabled:
-        cache_key = f"{data_cache.cache_key_namespace}data"
+        cache_key = f"{data_cache.cache_key_namespace}{site.folder}:data"
         data = data_cache.cache.get(cache_key, {})
 
         if data:
@@ -102,6 +102,10 @@ def get_content_paths(
         directory = directory / slug
 
     if not directory.exists():
+        if not slug:
+            # A site with only templates might not have a content directory
+            return
+
         raise FileNotFoundError(f"Directory does not exist: {directory}")
 
     paths = directory.rglob("*.md")

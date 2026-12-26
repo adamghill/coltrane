@@ -1,40 +1,12 @@
 from os import getenv
 from pathlib import Path
+from typing import Any
 
 import msgspec
 from django.conf import settings
 
-from coltrane.config.coltrane import Config
-from coltrane.exceptions import ColtraneConfigParseError
-
-# List of available `mistune` plugins: https://mistune.lepture.com/en/latest/plugins.html
-DEFAULT_MISTUNE_PLUGINS = [
-    "strikethrough",
-    "footnotes",
-    "table",
-    "task_lists",
-    "def_list",
-    "abbr",
-    "mark",
-    "insert",
-    "superscript",
-    "subscript",
-]
-
-# Used to look at environment variables to merge into settings
-DEFAULT_COLTRANE_SETTINGS = {
-    "TITLE": "",
-    "DESCRIPTION": "",
-    "SITE_URL": "",
-    "MARKDOWN_RENDERER": "mistune",
-    "MISTUNE_PLUGINS": DEFAULT_MISTUNE_PLUGINS,
-    "EXTRA_FILE_NAMES": [],
-    "CONTENT_DIRECTORY": "content",
-    "DATA_DIRECTORY": "data",
-    "DISABLE_WILDCARD_TEMPLATES": False,
-    "IS_SECURE": False,
-    "DATA_JSON5": False,
-}
+from coltrane.config.coltrane import CacheConfig, Coltrane, Config
+from coltrane.exceptions import ColtraneConfigParseError, ColtraneSettingError
 
 
 def get_coltrane_settings() -> dict:
@@ -48,30 +20,60 @@ def get_coltrane_settings() -> dict:
 
         return settings.COLTRANE
 
-    return DEFAULT_COLTRANE_SETTINGS
+    return {}
 
 
-def get_markdown_renderer() -> str:
+def get_setting(key: str) -> Any:
     """
-    Get the markdown renderer. Defaults to "mistune".
-    """
+    Get a setting from, in order:
 
-    markdown_renderer = get_coltrane_settings().get("MARKDOWN_RENDERER", "mistune")
-
-    if markdown_renderer not in [
-        "mistune",
-    ]:
-        raise AssertionError("Invalid markdown renderer")
-
-    return markdown_renderer
-
-
-def get_mistune_plugins() -> list[str]:
-    """
-    Get the `mistune` plugins.
+    1. a `COLTRANE_*` environment variable, only for `ENV_SETTINGS`
+    2. either the `COLTRANE` Django setting or `coltrane.toml`, but not both
+    3. the default
     """
 
-    return get_coltrane_settings().get("MISTUNE_PLUGINS", DEFAULT_MISTUNE_PLUGINS)
+    coltrane_settings = get_coltrane_settings()
+    config = get_config()
+    name = key.lower()
+
+    if key in coltrane_settings and name in config.toml_keys:
+        raise ColtraneSettingError(
+            f"`{name}` is in both coltrane.toml and the `COLTRANE` Django setting. Remove one of them."
+        )
+
+    if key in coltrane_settings and name not in config.env_keys:
+        return coltrane_settings[key]
+
+    return getattr(config.coltrane, name)
+
+
+def get_cache_settings(key: str) -> dict:
+    """
+    Get the settings for a cache, i.e. `VIEW_CACHE` or `DATA_CACHE`.
+    """
+
+    cache_settings = get_setting(key)
+
+    if isinstance(cache_settings, CacheConfig):
+        return {"SECONDS": cache_settings.seconds, "CACHE_NAME": cache_settings.cache_name}
+
+    return cache_settings or {}
+
+
+def get_template_settings() -> dict:
+    """
+    Get all settings to be used in a template.
+    """
+
+    template_settings = get_coltrane_settings().copy()
+
+    for name in Coltrane.__struct_fields__:
+        value = get_setting(name.upper())
+
+        # Prevent "None" from being displayed in a template
+        template_settings[name.upper()] = "" if value is None else value
+
+    return template_settings
 
 
 def get_site_url() -> str | None:
@@ -79,7 +81,7 @@ def get_site_url() -> str | None:
     Get the configured site.
     """
 
-    return get_coltrane_settings().get("SITE_URL")
+    return get_setting("SITE_URL")
 
 
 def get_title() -> str | None:
@@ -87,7 +89,7 @@ def get_title() -> str | None:
     Get the configured title.
     """
 
-    return get_coltrane_settings().get("TITLE")
+    return get_setting("TITLE")
 
 
 def get_description() -> str | None:
@@ -95,7 +97,7 @@ def get_description() -> str | None:
     Get the configured description.
     """
 
-    return get_coltrane_settings().get("DESCRIPTION")
+    return get_setting("DESCRIPTION")
 
 
 def get_data_directory() -> str:
@@ -103,7 +105,7 @@ def get_data_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("DATA_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["DATA_DIRECTORY"])
+    return get_setting("DATA_DIRECTORY")
 
 
 def get_content_directory() -> str:
@@ -111,23 +113,23 @@ def get_content_directory() -> str:
     Get the configured data directory.
     """
 
-    return get_coltrane_settings().get("CONTENT_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["CONTENT_DIRECTORY"])
+    return get_setting("CONTENT_DIRECTORY")
 
 
 def get_extra_file_names() -> list[str]:
-    return get_coltrane_settings().get("EXTRA_FILE_NAMES", [])
+    return get_setting("EXTRA_FILE_NAMES")
 
 
 def get_disable_wildcard_templates() -> bool:
-    return get_coltrane_settings().get("DISABLE_WILDCARD_TEMPLATES", False)
+    return get_setting("DISABLE_WILDCARD_TEMPLATES")
 
 
 def get_is_secure() -> bool:
-    return get_coltrane_settings().get("IS_SECURE", False)
+    return get_setting("IS_SECURE")
 
 
 def get_data_json_5() -> bool:
-    return get_coltrane_settings().get("DATA_JSON5", False)
+    return get_setting("DATA_JSON5")
 
 
 # Global config object that is cached in the module
@@ -169,8 +171,10 @@ def get_config(base_dir: Path | None = None) -> Config:
     for path in potential_config_file_paths:
         if path.exists():
             try:
-                config = msgspec.toml.decode(path.read_bytes(), type=Config)
+                data = path.read_bytes()
+                config = msgspec.toml.decode(data, type=Config)
 
+                config.toml_keys = set(msgspec.toml.decode(data).get("coltrane", {}))
                 config.base_dir = base_dir
                 config.config_file_name = config_file_name
                 config.config_file_path = path

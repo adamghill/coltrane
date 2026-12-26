@@ -1,3 +1,4 @@
+import logging
 import os
 
 from django.conf import settings
@@ -7,6 +8,8 @@ from django.core.files.storage import FileSystemStorage
 from django.utils._os import safe_join
 
 from coltrane.config.settings import get_config
+
+logger = logging.getLogger(__name__)
 
 searched_locations = []
 
@@ -29,7 +32,7 @@ class ColtraneSiteFinder(BaseFinder):
         if config.site_type == config.SiteType.SITES:
             for site in config.sites:
                 folder = settings.BASE_DIR / site.folder / "static"
-                prefix = settings.BASE_DIR / site.folder / "static"
+                prefix = f"{site.folder}/static"
 
                 self.locations.append((prefix, folder))
 
@@ -38,18 +41,32 @@ class ColtraneSiteFinder(BaseFinder):
 
                 self.storages[folder] = filesystem_storage
 
+        logger.debug(f"ColtraneSiteFinder initialized with locations: {self.locations}")
+
         super().__init__(*args, **kwargs)
 
     def check(self, **kwargs):  # noqa: ARG002
         return []
 
-    def find(self, path, *, find_all=False, **kwargs):
+    def find(self, path, find_all=False, **kwargs):  # noqa: FBT002
         """
         Look for files in the extra locations as defined in STATICFILES_DIRS.
         """
 
         if kwargs:
-            find_all = self._check_deprecated_find_param(find_all=find_all, **kwargs)
+            # Check if Django version supports _check_deprecated_find_param
+            if hasattr(self, "_check_deprecated_find_param"):
+                find_all = self._check_deprecated_find_param(find_all=find_all, **kwargs)
+            else:
+                # For older Django versions, just log a warning about unsupported kwargs
+                import warnings
+
+                warnings.warn(
+                    f"Unsupported keyword arguments passed to find(): {list(kwargs.keys())}. "
+                    "Consider upgrading Django for better parameter handling.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
 
         matches = []
 

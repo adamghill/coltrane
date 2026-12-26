@@ -40,7 +40,7 @@ https://twitter.com/willmcgugan/status/1477283879841157123 for the initial inspi
 
 - https://github.com/adamchainz/django-browser-reload for development server live reloads
 - https://github.com/boxed/django-fastdev to ensure template variables are available
-- https://github.com/lepture/mistune for doing the hard work of rendering the markdown
+- https://github.com/adamghill/dj-md for doing the hard work of rendering the markdown
 - https://www.djangoproject.com for doing the hard work of everything else
 
 ## 🎉 Other minimal `Django` projects
@@ -122,6 +122,7 @@ django-app/integration
 :hidden:
 
 cli
+configuration
 env
 settings
 ```
@@ -131,6 +132,7 @@ settings
 :maxdepth: 2
 :hidden:
 
+migrating
 changelog
 GitHub <https://github.com/adamghill/coltrane>
 Sponsor <https://github.com/sponsors/adamghill>

@@ -3,7 +3,15 @@ import logging
 from django.contrib.sitemaps.views import _get_latest_lastmod, x_robots_tag
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.paginator import EmptyPage, PageNotAnInteger
-from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponsePermanentRedirect,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import render
 from django.template import TemplateDoesNotExist
 from django.template.loader import select_template
@@ -13,7 +21,9 @@ from django.utils.http import http_date
 from django.utils.timezone import now
 
 from coltrane.config.cache import ViewCache
+from coltrane.config.coltrane import Site
 from coltrane.config.paths import get_file_path
+from coltrane.config.redirects import get_redirect
 from coltrane.config.settings import get_config, get_disable_wildcard_templates
 from coltrane.renderer import MarkdownRenderer
 from coltrane.retriever import get_data
@@ -33,13 +43,10 @@ def _normalize_slug(slug: str) -> str:
     if slug.startswith("/"):
         slug = slug[1:]
 
-    if slug == "":
-        slug = "index"
-
     return slug
 
 
-def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
+def _get_from_cache_if_enabled(slug: str, site: Site) -> tuple[str, dict]:
     """
     Gets the slug from the cache if it's enabled.
     """
@@ -49,7 +56,7 @@ def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
     view_cache = ViewCache()
 
     if view_cache.is_enabled:
-        cache_key = f"{view_cache.cache_key_namespace}{slug}"
+        cache_key = f"{view_cache.cache_key_namespace}{site.folder}:{slug}"
         cached_value = view_cache.cache.get(cache_key)
 
         if cached_value:
@@ -58,15 +65,17 @@ def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
     return (template, context)
 
 
-def _set_in_cache_if_enabled(slug: str, template: str, context: dict) -> None:
+def _set_in_cache_if_enabled(slug: str, site: Site, template: str, context: dict) -> None:
     """
-    Sets everything in the cache if it's enabled.
+    Sets everything, except for the request, in the cache if it's enabled.
     """
 
     view_cache = ViewCache()
 
     if view_cache.is_enabled:
-        cache_key = f"{view_cache.cache_key_namespace}{slug}"
+        cache_key = f"{view_cache.cache_key_namespace}{site.folder}:{slug}"
+        context = {key: value for key, value in context.items() if key != "request"}
+
         view_cache.cache.set(
             cache_key,
             (template, context),
@@ -104,9 +113,20 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
     template: str = ""
     context: dict = {}
     slug = _normalize_slug(slug)
+
+    # Check for redirect
+    if redirect := get_redirect(slug, site=site):
+        if redirect.permanent:
+            return HttpResponsePermanentRedirect(redirect.to_url)
+
+        return HttpResponseRedirect(redirect.to_url)
+
+    if slug == "":
+        slug = "index"
+
     slug_with_index = f"{slug}/index"
 
-    (template, context) = _get_from_cache_if_enabled(slug)
+    (template, context) = _get_from_cache_if_enabled(slug, site)
     set_in_cache = False
 
     try:
@@ -118,34 +138,15 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
             logger.debug(f"potential_slugs: {potential_slugs}")
 
             (template, context) = _render_markdown_for_potential_slugs(potential_slugs=potential_slugs, request=request)
-
-            template = site.get_template_name(template_name=template, verify=True)
     except FileNotFoundError:
-        potential_templates = []
-
-        if site and site.is_custom:
-            potential_templates.extend(
-                [
-                    f"{site.folder}/templates/{slug}.html",
-                    f"{site.folder}/templates/{slug_with_index}.html",
-                ]
-            )
-
-        # Typical templates based on the slug
-        potential_templates.extend([f"{slug}.html", f"{slug_with_index}.html"])
+        potential_templates = [f"{slug}.html", f"{slug_with_index}.html"]
 
         if get_disable_wildcard_templates() is False:
-            potential_wildcard_templates = get_potential_wildcard_templates(slug)
-
-            if site and site.is_custom:
-                potential_wildcard_templates = [f"{site.folder}/templates/{t}" for t in potential_wildcard_templates]
-                potential_templates.extend(potential_wildcard_templates)
-            else:
-                potential_templates.extend(potential_wildcard_templates)
+            potential_templates.extend(get_potential_wildcard_templates(slug))
 
         try:
             logger.debug(f"potential_templates: {potential_templates}")
-            selected_template = select_template(potential_templates)
+            selected_template = select_template(potential_templates, using=site.engine_name)
 
             logger.debug(f"selected_template: {selected_template}")
             template = selected_template.template.name
@@ -163,9 +164,10 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
         )
 
     if set_in_cache:
-        _set_in_cache_if_enabled(slug, template, context)
+        _set_in_cache_if_enabled(slug, site, template, context)
 
     context["site"] = str(site) if site else None
+    context["request"] = request
 
     logger.debug(f"template: {template}")
 
@@ -173,6 +175,7 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
         request,
         template,
         context=context,
+        using=site.engine_name,
     )
 
     view_cache = ViewCache()
@@ -263,4 +266,5 @@ def sitemap(request):
         {"urlset": urls},
         content_type=content_type,
         headers=headers,
+        using=site.engine_name,
     )

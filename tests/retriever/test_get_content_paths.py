@@ -62,8 +62,14 @@ def test_get_content_no_content(settings, tmp_path):
 def test_get_content_missing_content_directory(settings, tmp_path):
     settings.BASE_DIR = tmp_path
 
+    assert list(get_content_paths()) == []
+
+
+def test_get_content_missing_sub_directory(settings, tmp_path):
+    settings.BASE_DIR = tmp_path
+
     with pytest.raises(FileNotFoundError):
-        list(get_content_paths())
+        list(get_content_paths(slug="missing"))
 
 
 def test_get_content_directory_sub_directory_with_md(settings, tmp_path):

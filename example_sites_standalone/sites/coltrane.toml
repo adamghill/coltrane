@@ -1,4 +1,7 @@
 [coltrane]
+title = "Coltrane Demo"
+description = "A Coltrane demo site"
+extra_file_names = ["robots.txt"]
 
 [[sites]]
 folder = "example"

@@ -3,11 +3,11 @@ name = "coltrane"
 authors = [
   {name = "Adam Hill", email = "adam@adamghill.com"}
 ]
-version = "0.40.0"
+version = "1.0.0-dev"
 description = "A minimal app framework for content sites 🎵"
 readme = "README.md"
 license = {file = "LICENSE"}
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 keywords = [
   "django",
   "python",
@@ -18,19 +18,16 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-  "Django >= 3.0",
+  "Django >= 5.2",
   "python-dotenv > 0.17",
   "click >= 8",
   "dateparser >= 1",
-  "mistune >= 3",
+  "dj-md >= 0.1",
   "python-frontmatter >= 1",
-  "pygments >= 2.7.3",
-  "minestrone >= 0.6.2",
   "halo < 1",
   "rich-click < 2",
   "django-fastdev < 2",
@@ -55,8 +52,8 @@ deploy = [
   "gunicorn > 21",
   "whitenoise > 6"
 ]
-compressor = [
-  "django-compressor < 5"
+cinch = [
+  "dj-cinch[minify] >= 0.2"
 ]
 json5 = [
   "pyjson5 > 0"
@@ -95,7 +92,7 @@ docs = [
 [tool.ruff]
 src = ["src"]
 exclude = []
-target-version = "py310"
+target-version = "py311"
 line-length = 120
 lint.select = [
   "A",
@@ -178,7 +175,7 @@ skip_empty = true
 sort = "cover"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 exclude = ["venv", ".venv", "tests", "migrations"]

@@ -49,6 +49,12 @@ This is sample text
 <p>This is sample text and it's perfect</p>
 ```
 
+### Syntax
+
+[GitHub Flavored Markdown](https://github.github.com/gfm/) is supported, including tables, footnotes, task lists, and [alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts). Definition lists are also supported. `markdown` is rendered by [`dj-md`](https://github.com/adamghill/dj-md).
+
+Django template tags and variables can be used anywhere, except inside code where they are displayed as-is.
+
 ## HTML
 
 If a `markdown` file can not be found for the based on the URL's `slug`, but there is an HTML file with the same `slug` in the `templates` directory the HTML template will be rendered.

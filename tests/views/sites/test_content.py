@@ -174,7 +174,7 @@ def test_static(client, settings, tmp_path: Path):
     text = """
 static 1
 
-<img src="{% static 'img/example.png' %}" />
+<img src="{% site_static 'img/example.png' %}" />
 """
     _write_text(settings.BASE_DIR / "example/templates/static-1.html", text)
 

@@ -49,6 +49,7 @@ def test_create(tmp_path):
 - Create pyproject.toml
 - Create README.md
 - Create site/.env
+- Create site/coltrane.toml
 - Create site/.watchmanconfig
 - Create site/app.py
 - Set site/app.py as executable
