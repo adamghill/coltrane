@@ -1,6 +1,6 @@
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 from coltrane.config.settings import get_config
 
@@ -182,7 +182,9 @@ def test_url_slug_cache(client, settings, tmp_path: Path):
             assert response.status_code == 200
             assert response.headers.get("Expires") == original_expires
 
-            _get_from_cache_if_enabled.assert_has_calls(calls=[call("test-this-cache"), call("test-this-cache")])
+            _get_from_cache_if_enabled.assert_has_calls(
+                calls=[call("test-this-cache", ANY), call("test-this-cache", ANY)]
+            )
             _set_in_cache_if_enabled.assert_not_called()
 
 
@@ -271,7 +273,7 @@ This is a partial
     (settings.BASE_DIR / "templates/include-1.html").write_text("""
 template 1
 
-{% site_include '_partial.html' %}
+{% include '_partial.html' %}
 """)
 
     response = client.get("/include-1")

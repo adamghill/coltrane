@@ -112,6 +112,8 @@ initialize(SECRET_KEY="test")
 from coltrane.config.settings import get_data_json_5, get_title
 print(get_title(), get_data_json_5())
 """
-    result = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, check=False)
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, check=False
+    )
 
     assert result.stdout.strip() == "toml True", result.stderr

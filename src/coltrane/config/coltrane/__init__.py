@@ -5,7 +5,6 @@ from pathlib import Path
 
 import msgspec
 from django.http import HttpRequest
-from django.template.loader import select_template
 
 from coltrane.config.coltrane.configurators.templates import TemplatesConfigurator
 
@@ -53,15 +52,8 @@ class Site(Base):
     redirects: list[Redirect] = msgspec.field(default_factory=list)
     data: dict = msgspec.field(default_factory=dict)
 
-    def has_host(self, request_host: str | None) -> bool:
-        if not request_host:
-            logger.warning("The host for the request could not be determined")
-
-        for host in self.hosts:
-            if host == "*" or (request_host and host.lower() == request_host.lower()):
-                return True
-
-        return False
+    def has_host(self, request_host: str) -> bool:
+        return request_host.lower() in (host.lower() for host in self.hosts)
 
     @property
     def config(self) -> "Config":
@@ -75,20 +67,11 @@ class Site(Base):
     def is_custom(self):
         return self.config.has_custom_sites and self.folder != ""
 
-    def get_template_name(self, template_name: str, *, verify: bool = True):
-        if template_name in ["coltrane/content.html", "coltrane/base.html"]:
-            return template_name
+    @property
+    def engine_name(self) -> str:
+        """The name of the Django template engine for this site."""
 
-        if self.is_custom:
-            # Do not include `base_dir`, which is already a template directory. When it is ".", the name would
-            # start with "./" and Django would look for it relative to the current template.
-            template_name = f"{self.folder}/templates/{template_name}"
-
-        if verify:
-            selected_template = select_template([template_name])
-            template_name = selected_template.template.name
-
-        return template_name
+        return self.folder if self.is_custom else "django"
 
 
 class Config(Base):
@@ -131,8 +114,16 @@ class Config(Base):
     def get_site(self, request: HttpRequest) -> Site:
         request_host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host")
 
+        if request_host:
+            for site in self.sites:
+                if site.has_host(request_host):
+                    return site
+        else:
+            logger.warning("The host for the request could not be determined")
+
+        # An exact host wins over "*", even if the site with "*" is listed first
         for site in self.sites:
-            if site.has_host(request_host):
+            if "*" in site.hosts:
                 return site
 
         if self.sites:

@@ -66,7 +66,7 @@ class TestSettings:
         settings.COLTRANE = {"DATA_JSON5": True}
         assert get_data_json_5() is True
 
-    def test_get_is_secure(self, settings, tmp_path: Path):
+    def test_get_is_secure(self, settings):
         assert get_is_secure() is False
 
         settings.COLTRANE = {"IS_SECURE": True}

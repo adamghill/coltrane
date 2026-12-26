@@ -173,6 +173,8 @@ List of hostnames and ports that serve this site.
 hosts = ["localhost:8080", "blog.example.com"]
 ```
 
+Use `"*"` for the default site, which gets any host that is not listed by another site. Without a `"*"`, the first site is the default.
+
 #### title
 
 Site-specific title. Overrides the global title if set.

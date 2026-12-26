@@ -8,27 +8,7 @@ Template tags are the way for Django templates to use Python code. Django has a 
 
 ## Site template tags
 
-For multi-site deployments, these template tags are required so that references to templates and static files for the current site work correctly.
-
-### `site_extends`
-
-Extend a template from the current site.
-
-**Extend a template from the current site**
-
-```markdown
-{% site_include "partials/header.html" %}
-```
-
-### `site_include`
-
-Include a template from the current site.
-
-**Include a template from the current site**
-
-```markdown
-{% site_include "partials/header.html" %}
-```
+Django's `include` and `extends` [find templates for the current site](custom-sites.md#templates). Static files need a template tag.
 
 ### `site_static`
 
@@ -39,6 +19,8 @@ Reference a static file from the current site.
 ```markdown
 {% site_static "myapp/css/base.css" %}
 ```
+
+It raises an error if there is no request to get the site from.
 
 ## Coltrane template tags
 
