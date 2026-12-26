@@ -1,6 +1,7 @@
 # Changelog
 
-## 1.0.0-dev
+## 1.0.0rc1
+
 - Remove support for `redirects.json` file. Redirects are now configured in `coltrane.toml`.
 - Better multiple site support.
 - Each site has its own Django template engine, so `include`, `extends`, and error templates like `404.html` use the current site's templates.
