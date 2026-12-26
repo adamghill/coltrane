@@ -75,6 +75,8 @@ Each site has its own [Django template engine](https://docs.djangoproject.com/en
 
 `{% include %}`, `{% extends %}`, and error templates, like `404.html`, all work this way. A site cannot use the templates or `templatetags` from another site.
 
+This is set up automatically for standalone sites. An existing Django project [needs a few settings](django-app/integration.md#multiple-sites).
+
 Outside of a request, use the name of the site's folder to get its templates.
 
 ```python
