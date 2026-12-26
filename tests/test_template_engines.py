@@ -1,6 +1,7 @@
 """Two sites which use the same template names."""
 
 import pytest
+from django.core.cache import cache
 from django.core.management import call_command
 from django.http import HttpResponse
 from django.template import TemplateDoesNotExist, engines
@@ -120,3 +121,54 @@ def test_build_uses_first_site(sites, settings, tmp_path, monkeypatch):
     call_command("build", force=True, threads=1)
 
     assert (tmp_path / "output/post/index.html").read_text().startswith("a md:")
+
+
+@pytest.fixture
+def memory_cache(settings):
+    # Unlike the dummy cache, this pickles the values
+    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "sites"}}
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.mark.parametrize("setting", ["VIEW_CACHE", "DATA_CACHE"])
+def test_cache_is_per_site(get, sites, settings, memory_cache, setting):
+    settings.COLTRANE = {setting: {"SECONDS": 900}}
+
+    for site in ["a", "b"]:
+        (sites.base_dir / site / "data").mkdir()
+        (sites.base_dir / site / "data/who.json").write_text(f'{{"name": "{site}"}}')
+        (sites.base_dir / site / "templates/who.html").write_text("{{ data.who.name }} {{ request.GET.q }}")
+        (sites.base_dir / site / "content/post.md").write_text("---\ntemplate: md.html\n---\n{{ data.who.name }}")
+
+    # The second time is from the cache
+    for query in ["1", "2"]:
+        for site in ["a", "b"]:
+            assert get(site, f"/who?q={query}") == f"{site} {query}"
+            assert get(site, "/post") == f"{site} md: <p>{site}</p>"
+
+
+@pytest.mark.parametrize(
+    ("hosts_a", "hosts_b", "host", "expected"),
+    [
+        (["*"], ["b.com"], "b.com", "b"),
+        (["*"], ["b.com"], "B.com", "b"),
+        (["*"], ["b.com"], "unknown.com", "a"),
+        (["a.com"], ["*"], "a.com", "a"),
+        (["a.com"], ["*"], "unknown.com", "b"),
+        (["a.com"], ["b.com", "*"], "unknown.com", "b"),
+        (["a.com"], ["b.com"], "unknown.com", "a"),
+    ],
+)
+def test_get_site(sites, hosts_a, hosts_b, host, expected):
+    sites["a"].hosts = hosts_a
+    sites["b"].hosts = hosts_b
+
+    assert sites.config.get_site(RequestFactory().get("/", headers={"host": host})).folder == expected
+
+
+def test_get_site_without_host(sites):
+    sites["b"].hosts = ["*"]
+
+    assert sites.config.get_site(RequestFactory().get("/")).folder == "b"

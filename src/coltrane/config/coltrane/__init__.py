@@ -52,15 +52,8 @@ class Site(Base):
     redirects: list[Redirect] = msgspec.field(default_factory=list)
     data: dict = msgspec.field(default_factory=dict)
 
-    def has_host(self, request_host: str | None) -> bool:
-        if not request_host:
-            logger.warning("The host for the request could not be determined")
-
-        for host in self.hosts:
-            if host == "*" or (request_host and host.lower() == request_host.lower()):
-                return True
-
-        return False
+    def has_host(self, request_host: str) -> bool:
+        return request_host.lower() in (host.lower() for host in self.hosts)
 
     @property
     def config(self) -> "Config":
@@ -121,8 +114,16 @@ class Config(Base):
     def get_site(self, request: HttpRequest) -> Site:
         request_host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host")
 
+        if request_host:
+            for site in self.sites:
+                if site.has_host(request_host):
+                    return site
+        else:
+            logger.warning("The host for the request could not be determined")
+
+        # An exact host wins over "*", even if the site with "*" is listed first
         for site in self.sites:
-            if site.has_host(request_host):
+            if "*" in site.hosts:
                 return site
 
         if self.sites:

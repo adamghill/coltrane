@@ -21,6 +21,7 @@ from django.utils.http import http_date
 from django.utils.timezone import now
 
 from coltrane.config.cache import ViewCache
+from coltrane.config.coltrane import Site
 from coltrane.config.paths import get_file_path
 from coltrane.config.redirects import get_redirect
 from coltrane.config.settings import get_config, get_disable_wildcard_templates
@@ -45,7 +46,7 @@ def _normalize_slug(slug: str) -> str:
     return slug
 
 
-def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
+def _get_from_cache_if_enabled(slug: str, site: Site) -> tuple[str, dict]:
     """
     Gets the slug from the cache if it's enabled.
     """
@@ -55,7 +56,7 @@ def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
     view_cache = ViewCache()
 
     if view_cache.is_enabled:
-        cache_key = f"{view_cache.cache_key_namespace}{slug}"
+        cache_key = f"{view_cache.cache_key_namespace}{site.folder}:{slug}"
         cached_value = view_cache.cache.get(cache_key)
 
         if cached_value:
@@ -64,15 +65,17 @@ def _get_from_cache_if_enabled(slug: str) -> tuple[str, dict]:
     return (template, context)
 
 
-def _set_in_cache_if_enabled(slug: str, template: str, context: dict) -> None:
+def _set_in_cache_if_enabled(slug: str, site: Site, template: str, context: dict) -> None:
     """
-    Sets everything in the cache if it's enabled.
+    Sets everything, except for the request, in the cache if it's enabled.
     """
 
     view_cache = ViewCache()
 
     if view_cache.is_enabled:
-        cache_key = f"{view_cache.cache_key_namespace}{slug}"
+        cache_key = f"{view_cache.cache_key_namespace}{site.folder}:{slug}"
+        context = {key: value for key, value in context.items() if key != "request"}
+
         view_cache.cache.set(
             cache_key,
             (template, context),
@@ -123,7 +126,7 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
 
     slug_with_index = f"{slug}/index"
 
-    (template, context) = _get_from_cache_if_enabled(slug)
+    (template, context) = _get_from_cache_if_enabled(slug, site)
     set_in_cache = False
 
     try:
@@ -161,9 +164,10 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
         )
 
     if set_in_cache:
-        _set_in_cache_if_enabled(slug, template, context)
+        _set_in_cache_if_enabled(slug, site, template, context)
 
     context["site"] = str(site) if site else None
+    context["request"] = request
 
     logger.debug(f"template: {template}")
 

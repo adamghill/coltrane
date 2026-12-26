@@ -5,6 +5,8 @@
 - Better multiple site support.
 - Each site has its own Django template engine, so `include`, `extends`, and error templates like `404.html` use the current site's templates.
 - Sites can no longer serve templates from another site.
+- Fix `view_cache` and `data_cache` sharing content between sites, and `view_cache` raising an error for markdown.
+- A site with the exact host is used before a site with `*`, so `*` can be used for the default site.
 - Fix `build` for markdown with a custom `template` in a custom site.
 - Add `site_static` for a site's static files, instead of overriding Django's `static`.
 - Fix `sitemap.xml` and `rss.xml` when there is no `content` directory.

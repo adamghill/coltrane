@@ -66,7 +66,7 @@ def get_data(site: Site) -> dict:
     cache_key = ""
 
     if data_cache.is_enabled:
-        cache_key = f"{data_cache.cache_key_namespace}data"
+        cache_key = f"{data_cache.cache_key_namespace}{site.folder}:data"
         data = data_cache.cache.get(cache_key, {})
 
         if data:

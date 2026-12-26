@@ -63,7 +63,7 @@ hosts = [
 Do not forget to update `ALLOWED_HOSTS` for each site's domain.
 ```
 
-If no site has the host, the first site in `coltrane.toml` is used.
+If no site has the host, the site with `"*"` in its `hosts` is used. Otherwise, the first site in `coltrane.toml` is used.
 
 ## Templates
 
