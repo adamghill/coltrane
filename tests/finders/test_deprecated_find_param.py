@@ -18,11 +18,7 @@ class TestDeprecatedFindParam:
 
             # This should work and issue a deprecation warning
             # We're testing the method call, not the actual file finding
-            try:
-                result = finder.find("nonexistent.css", all=True)
-            except Exception:
-                # We don't care if the file isn't found, just that the parameter is handled
-                pass
+            assert not finder.find("nonexistent.css", all=True)
 
             # Should have issued a deprecation warning
             assert len(w) > 0
@@ -32,11 +28,7 @@ class TestDeprecatedFindParam:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
 
-            try:
-                result = finder.find("nonexistent.css", find_all=True)
-            except Exception:
-                # We don't care if the file isn't found, just that the parameter is handled
-                pass
+            assert not finder.find("nonexistent.css", find_all=True)
 
             # Should not issue any warnings
             assert len(w) == 0
@@ -45,11 +37,7 @@ class TestDeprecatedFindParam:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
 
-            try:
-                result = finder.find("nonexistent.css")
-            except Exception:
-                # We don't care if the file isn't found, just that the parameter is handled
-                pass
+            assert not finder.find("nonexistent.css")
 
             # Should not issue any warnings
             assert len(w) == 0

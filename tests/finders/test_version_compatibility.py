@@ -2,10 +2,6 @@
 
 import warnings
 
-import pytest
-
-from coltrane.finders import ColtraneSiteFinder
-
 
 class TestVersionCompatibility:
     """Test that finder works across different Django versions."""
@@ -19,7 +15,7 @@ class TestVersionCompatibility:
                 self.locations = []
                 self.storages = {}
 
-            def find(self, path, find_all=False, **kwargs):
+            def find(self, path, find_all=False, **kwargs):  # noqa: ARG002, FBT002
                 """Mock find method that simulates the simplified version compatibility logic."""
                 if kwargs:
                     # Check if Django version supports _check_deprecated_find_param
