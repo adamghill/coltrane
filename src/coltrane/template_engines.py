@@ -14,7 +14,7 @@ from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
 
 from django.http import HttpRequest
-from django.template import TemplateDoesNotExist, engines
+from django.template import Engine, TemplateDoesNotExist, engines
 from django.template.backends.django import DjangoTemplates
 
 if TYPE_CHECKING:
@@ -35,15 +35,20 @@ def use_site(site: "Site") -> Iterator[None]:
         _current_site.reset(token)
 
 
-def find_site(request: HttpRequest | None = None) -> "Site | None":
-    """Get the site for the request, or the current site if there is no request."""
+def find_site(request: HttpRequest | None = None, engine: Engine | None = None) -> "Site | None":
+    """Get the site for the request. Without a request, get the current site or the site which uses the engine."""
+
+    from coltrane.config.settings import get_config
 
     if request:
-        from coltrane.config.settings import get_config
-
         return get_config().get_site(request)
 
-    return _current_site.get()
+    if site := _current_site.get():
+        return site
+
+    engine_names = [backend.name for backend in engines.all() if engine and getattr(backend, "engine", None) is engine]
+
+    return next((site for site in get_config().sites if site.engine_name in engine_names), None)
 
 
 def get_template_engine(request: HttpRequest | None = None) -> DjangoTemplates:

@@ -2,7 +2,6 @@ import logging
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stdout
 from io import StringIO
 from multiprocessing import cpu_count
 from pathlib import Path
@@ -25,7 +24,7 @@ from coltrane.config.paths import (
 )
 from coltrane.feeds import ContentFeed
 from coltrane.manifest import Manifest, ManifestItem
-from coltrane.module_finder import is_django_compressor_installed
+from coltrane.module_finder import is_dj_cinch_installed
 from coltrane.renderer import StaticRequest
 from coltrane.retriever import get_content_paths
 from coltrane.urls import sitemaps
@@ -124,28 +123,15 @@ class Command(BaseCommand):
 
     @threadpool
     def _call_compress(self) -> str:
-        stdout = StringIO()
-        stderr = StringIO()
+        from dj_cinch.conf import settings as dj_cinch_settings
 
-        # Force DEBUG to always be `False` so that
+        from coltrane.compress import compress
+
+        # Force DEBUG to always be `False` so that the hashed filenames are used
         settings.DEBUG = False
-        settings.COMPRESS_OFFLINE = True
+        dj_cinch_settings.OFFLINE = True
 
-        # redirect_stdout is required
-        # https://github.com/django-compressor/django-compressor/blob/develop/compressor/management/commands/compress.py#L385
-        with redirect_stdout(stdout):
-            management.call_command(
-                "compress",
-                verbosity=1,
-                stdout=None,
-                stderr=stderr,
-            )
-
-        compress_stdout = (
-            stdout.getvalue().replace("Compressing... done\n", "").replace("Compressed ", "Compress ")[:-2]
-        )
-
-        return compress_stdout
+        return compress().replace("Compressed ", "Compress ")
 
     def _output_markdown_file(self, markdown_file: Path) -> None:
         if not self.manifest:
@@ -225,7 +211,7 @@ class Command(BaseCommand):
 
         compress_future = None
 
-        if is_django_compressor_installed():
+        if is_dj_cinch_installed():
             compress_future = self._call_compress()
 
         self.output_directory = get_output_directory()

@@ -20,7 +20,7 @@ Reference a static file from the current site.
 {% site_static "myapp/css/base.css" %}
 ```
 
-It raises an error if there is no request to get the site from.
+It raises an error if it cannot find the site, e.g. for a shared template without a request.
 
 ## Coltrane template tags
 

@@ -111,7 +111,7 @@ def test_template_tags_are_per_site(sites, monkeypatch, settings):
 
 
 def test_build_uses_first_site(sites, settings, tmp_path, monkeypatch):
-    monkeypatch.setattr("coltrane.management.commands.build.is_django_compressor_installed", lambda: False)
+    monkeypatch.setattr("coltrane.management.commands.build.is_dj_cinch_installed", lambda: False)
     settings.COLTRANE = {"SITE_URL": "http://a.com", "OUTPUT": {"DIRECTORY": str(tmp_path / "output")}}
     settings.STATIC_ROOT = tmp_path / "output/static"
     settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "django.contrib.staticfiles"]

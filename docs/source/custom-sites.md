@@ -88,7 +88,3 @@ from django.template.loader import render_to_string
 
 render_to_string("index.html", using="site-1")
 ```
-
-```{note}
-The `compress` management command only finds the first template with a particular name, so `compress` blocks in templates with the same name in another site are skipped.
-```

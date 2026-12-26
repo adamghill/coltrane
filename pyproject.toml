@@ -52,8 +52,8 @@ deploy = [
   "gunicorn > 21",
   "whitenoise > 6"
 ]
-compressor = [
-  "django-compressor < 5"
+cinch = [
+  "dj-cinch[minify] >= 0.2"
 ]
 json5 = [
   "pyjson5 > 0"

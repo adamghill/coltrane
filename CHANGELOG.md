@@ -7,6 +7,8 @@
 - Sites can no longer serve templates from another site.
 - Fix `view_cache` and `data_cache` sharing content between sites, and `view_cache` raising an error for markdown.
 - A site with the exact host is used before a site with `*`, so `*` can be used for the default site.
+- Support `site_static` inside `compress` blocks when running the `compress` command.
+- Fix `build` when no template has a `compress` block.
 - Fix `build` for markdown with a custom `template` in a custom site.
 - Add `site_static` for a site's static files, instead of overriding Django's `static`.
 - Fix `sitemap.xml` and `rss.xml` when there is no `content` directory.
@@ -19,6 +21,7 @@
 
 - Each setting has [one place to go](https://github.com/adamghill/coltrane/blob/main/docs/source/configuration.md#where-settings-go). `initialize()` and `COLTRANE_*` environment variables, except for `COLTRANE_SITE_URL` and `COLTRANE_IS_SECURE`, are replaced by `coltrane.toml`.
 - Render markdown with [`dj-md`](https://github.com/adamghill/dj-md) instead of `mistune`. See [how to migrate](https://github.com/adamghill/coltrane/blob/main/docs/source/migrating.md).
+- Use [`dj-cinch`](https://github.com/adamghill/dj-cinch) instead of `django-compressor`. The `compressor` extra is now `cinch`, and `DJ_CINCH` replaces the `COMPRESS_*` settings.
 - Remove the `MARKDOWN_RENDERER` and `MISTUNE_PLUGINS` settings.
 - Drop support for Python 3.10 and Django before 5.2.
 
