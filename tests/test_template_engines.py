@@ -17,7 +17,7 @@ urlpatterns = [
     path("third-party", lambda request: HttpResponse(render_to_string("page.html", {}, request))),
     path(
         "from-string",
-        lambda request: HttpResponse(engines["django"].from_string("{% include '_part.html' %}").render()),
+        lambda _: HttpResponse(engines["django"].from_string("{% include '_part.html' %}").render()),
     ),
     *urls.urlpatterns,
 ]

@@ -11,7 +11,7 @@ that only the engine for the current site answers.
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.http import HttpRequest
 from django.template import TemplateDoesNotExist, engines
@@ -51,7 +51,7 @@ def get_template_engine(request: HttpRequest | None = None) -> DjangoTemplates:
 
     site = find_site(request)
 
-    return engines[site.engine_name if site else "django"]
+    return cast(DjangoTemplates, engines[site.engine_name if site else "django"])
 
 
 class SharedTemplates(DjangoTemplates):
@@ -60,7 +60,7 @@ class SharedTemplates(DjangoTemplates):
     def _get_site_engine(self) -> DjangoTemplates | None:
         site = _current_site.get()
 
-        return engines[site.engine_name] if site and site.is_custom else None
+        return cast(DjangoTemplates, engines[site.engine_name]) if site and site.is_custom else None
 
     def from_string(self, template_code):
         if engine := self._get_site_engine():

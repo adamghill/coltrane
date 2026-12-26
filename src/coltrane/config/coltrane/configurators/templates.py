@@ -70,7 +70,7 @@ class TemplatesConfigurator:
         for directory in reversed(directories):
             template_tags.extend(self._get_template_tags(directory / "templatetags"))
 
-        engine_settings = {
+        engine_settings: dict = {
             "BACKEND": backend,
             "NAME": name,
             "APP_DIRS": True,
@@ -94,7 +94,7 @@ class TemplatesConfigurator:
         if is_dj_angles_installed():
             del engine_settings["APP_DIRS"]
 
-            loaders = [
+            loaders: list = [
                 "dj_angles.template_loader.Loader",
                 "django.template.loaders.filesystem.Loader",
                 "django.template.loaders.app_directories.Loader",
