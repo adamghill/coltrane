@@ -181,10 +181,6 @@ warn_unused_configs = true
 exclude = ["venv", ".venv", "tests", "migrations"]
 ignore_missing_imports = true
 
-# TODO: remove when dj-md is on PyPI
-[tool.uv.sources]
-dj-md = { path = "../dj-md", editable = true }
-
 [[tool.uv.index]]
 name = "pypi"
 url = "https://pypi.org/simple/"
