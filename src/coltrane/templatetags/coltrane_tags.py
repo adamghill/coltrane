@@ -270,7 +270,7 @@ class SiteStaticNode(StaticNode):
     def url(self, context):
         path = self.path.resolve(context)
 
-        site = find_site(context.get("request"))
+        site = find_site(context.get("request"), engine=context.template.engine)
 
         if site is None:
             raise MissingSiteError(

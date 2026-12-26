@@ -15,6 +15,12 @@ def test_site_static():
 
 
 def test_site_static_without_request():
+    """There is only one site, so it does not need a request."""
+
+    assert _render("{% site_static 'a.css' %}").endswith("static/a.css")
+
+
+def test_site_static_without_request_two_sites(two_sites):
     with pytest.raises(MissingSiteError, match=r"a\.css"):
         _render("{% site_static 'a.css' %}")
 

@@ -52,8 +52,8 @@ deploy = [
   "gunicorn > 21",
   "whitenoise > 6"
 ]
-compressor = [
-  "django-compressor < 5"
+cinch = [
+  "dj-cinch[minify] >= 0.2"
 ]
 json5 = [
   "pyjson5 > 0"
@@ -181,8 +181,9 @@ warn_unused_configs = true
 exclude = ["venv", ".venv", "tests", "migrations"]
 ignore_missing_imports = true
 
-# TODO: remove when dj-md is on PyPI
+# TODO: remove when dj-md and dj-cinch 0.2.0 are on PyPI
 [tool.uv.sources]
+dj-cinch = { path = "../dj-cinch", editable = true }
 dj-md = { path = "../dj-md", editable = true }
 
 [[tool.uv.index]]

@@ -1,8 +1,6 @@
 import logging
 import sys
-from contextlib import redirect_stdout
 from copy import deepcopy
-from io import StringIO
 from os import environ, getcwd, getenv
 from pathlib import Path
 from typing import Any
@@ -17,8 +15,9 @@ from coltrane.config.coltrane import Coltrane
 from coltrane.config.settings import get_config
 from coltrane.exceptions import ColtraneSettingError
 from coltrane.module_finder import (
-    is_django_compressor_installed,
+    is_dj_cinch_installed,
     is_django_unicorn_installed,
+    is_minify_installed,
     is_module_available,
     is_unicorn_module_available,
     is_whitenoise_installed,
@@ -177,6 +176,25 @@ def _check_coltrane_settings(django_settings: dict[str, Any]) -> None:
             raise ColtraneSettingError(f"`{key}` cannot be passed to `initialize()`. Set `{name}` in coltrane.toml.")
 
 
+def _get_dj_cinch_settings() -> dict[str, Any]:
+    """
+    Gets the default settings for `dj-cinch`. Minifies files if the libraries for it are installed.
+    """
+
+    dj_cinch_settings: dict[str, Any] = {"ENABLED": True}
+
+    if is_minify_installed():
+        dj_cinch_settings["BACKENDS"] = {
+            "css": {"FILTERS": ["dj_cinch.filters.css_default.CssAbsoluteFilter", "dj_cinch.filters.minify.CssFilter"]},
+            "js": {"FILTERS": ["dj_cinch.filters.minify.JsFilter"]},
+        }
+
+    if _get_current_command() == "compress":
+        dj_cinch_settings["OFFLINE"] = True
+
+    return dj_cinch_settings
+
+
 def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str, Any]:
     """
     Merges the passed-in settings into the default `coltrane` settings.
@@ -219,8 +237,8 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         middleware.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
         installed_apps.insert(0, "whitenoise.runserver_nostatic")
 
-    if is_django_compressor_installed():
-        installed_apps.append("compressor")
+    if is_dj_cinch_installed():
+        installed_apps.append("dj_cinch")
 
     if debug and not is_build_management_command:
         # Add settings required for django-browser-reload when appropriate
@@ -292,21 +310,16 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         "coltrane.finders.ColtraneSiteFinder",
     )
 
-    if is_django_compressor_installed():
-        default_settings["COMPRESS_ENABLED"] = True
+    if is_dj_cinch_installed():
+        default_settings["DJ_CINCH"] = _get_dj_cinch_settings()
 
         default_settings["STATICFILES_FINDERS"] = (
-            "django.contrib.staticfiles.finders.FileSystemFinder",
-            "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-            "coltrane.finders.ColtraneSiteFinder",
-            "compressor.finders.CompressorFinder",
+            *default_settings["STATICFILES_FINDERS"],
+            "dj_cinch.finders.CompressorFinder",
         )
 
         for template_settings in default_settings["TEMPLATES"]:
-            template_settings["OPTIONS"]["builtins"].append("compressor.templatetags.compress")
-
-        if _get_current_command() == "compress":
-            default_settings["COMPRESS_OFFLINE"] = True
+            template_settings["OPTIONS"]["builtins"].append("dj_cinch.templatetags.compress")
 
     # Make sure BASE_DIR is a `Path` if it got passed in
     if "BASE_DIR" in django_settings and isinstance(django_settings["BASE_DIR"], str):
@@ -368,23 +381,11 @@ def run() -> None:
     """
 
     if _get_current_command() == "compress":
-        try:
-            from compressor.exceptions import OfflineGenerationError
-        except ImportError:
-            logger.error("django-compressor is not installed.")
+        if is_dj_cinch_installed():
+            from coltrane.compress import compress
+
+            print(compress(sys.argv))  # noqa: T201
         else:
-            try:
-                stdout = StringIO()
-
-                with redirect_stdout(stdout):
-                    execute_from_command_line()
-
-                compress_stdout = stdout.getvalue().replace("Compressing... done\n", "")
-                print(compress_stdout)  # noqa: T201
-            except OfflineGenerationError as e:
-                if "No 'compress' template tags found in templates." in e.args[0]:
-                    logger.error("No compress blocks found.")
-                else:
-                    raise
+            logger.error("dj-cinch is not installed.")
     else:
         execute_from_command_line()

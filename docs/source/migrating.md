@@ -35,6 +35,43 @@ Remove these because there is only one renderer and its features are always on:
 - `COLTRANE_MARKDOWN_RENDERER` in `.env`
 - `markdown_renderer` and `mistune_plugins` in `coltrane.toml`, which are now an error
 
+## Compressing CSS and JavaScript
+
+[`dj-cinch`](https://github.com/adamghill/dj-cinch) replaces `django-compressor`. The `compress` template tag and management command are the same.
+
+- Use the `cinch` extra instead of `compressor`, e.g. `coltrane[cinch]`.
+- Replace `COMPRESS_*` settings with `DJ_CINCH`. The old settings are ignored.
+
+```python
+# before
+initialize(
+    COMPRESS_FILTERS={
+        "css": [
+            "compressor.filters.css_default.CssAbsoluteFilter",
+            "compressor.filters.cssmin.rCSSMinFilter",
+        ],
+        "js": ["compressor.filters.jsmin.rJSMinFilter"],
+    },
+)
+
+# after
+initialize(
+    DJ_CINCH={
+        "BACKENDS": {
+            "css": {
+                "FILTERS": [
+                    "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                    "dj_cinch.filters.minify.CssFilter",
+                ],
+            },
+            "js": {"FILTERS": ["dj_cinch.filters.minify.JsFilter"]},
+        },
+    },
+)
+```
+
+Those filters are the default, so they only need to be set to change them. See [all of the differences](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) and [how to use `django-compressor` plugins](https://github.com/adamghill/dj-cinch/blob/main/docs/django-compressor-plugins.md).
+
 ## Syntax to replace
 
 These are no longer converted. The replacements are HTML, which can be used inside `markdown`.

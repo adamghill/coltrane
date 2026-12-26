@@ -22,12 +22,20 @@ def is_whitenoise_installed() -> bool:
     return is_module_available("whitenoise")
 
 
-def is_django_compressor_installed() -> bool:
+def is_dj_cinch_installed() -> bool:
     """
-    Helper function to check if `django-compressor` is installed.
+    Helper function to check if `dj-cinch` is installed.
     """
 
-    return is_module_available("compressor")
+    return is_module_available("dj_cinch")
+
+
+def is_minify_installed() -> bool:
+    """
+    Helper function to check if the libraries that `dj-cinch` uses to minify files are installed.
+    """
+
+    return is_module_available("rcssmin") and is_module_available("rjsmin")
 
 
 def is_dj_angles_installed() -> bool:

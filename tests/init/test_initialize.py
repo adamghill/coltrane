@@ -60,7 +60,7 @@ def _get_settings_with_debug_false():
 
 
 @patch("coltrane.is_whitenoise_installed", return_value=False)
-@patch("coltrane.is_django_compressor_installed", return_value=False)
+@patch("coltrane.is_dj_cinch_installed", return_value=False)
 @patch("coltrane.is_django_unicorn_installed", return_value=False)
 @patch("coltrane.is_unicorn_module_available", return_value=False)
 @patch("coltrane._configure_settings")
@@ -73,7 +73,7 @@ def test_no_base_dir(_configure_settings, *args):
 
 
 @patch("coltrane.is_whitenoise_installed", return_value=False)
-@patch("coltrane.is_django_compressor_installed", return_value=False)
+@patch("coltrane.is_dj_cinch_installed", return_value=False)
 @patch("coltrane.is_django_unicorn_installed", return_value=False)
 @patch("coltrane.is_unicorn_module_available", return_value=False)
 @patch("coltrane._configure_settings")
@@ -88,7 +88,7 @@ def test_with_base_dir(_configure_settings, *args):
 
 
 @patch("coltrane.is_whitenoise_installed", return_value=False)
-@patch("coltrane.is_django_compressor_installed", return_value=False)
+@patch("coltrane.is_dj_cinch_installed", return_value=False)
 @patch("coltrane.is_django_unicorn_installed", return_value=False)
 @patch("coltrane.is_unicorn_module_available", return_value=False)
 @patch("coltrane._configure_settings")
@@ -103,7 +103,7 @@ def test_with_base_dir_as_string(_configure_settings, *args):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch(
@@ -127,7 +127,7 @@ def test_with_template_tags(_configure_settings, tmp_path):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch(
@@ -150,7 +150,7 @@ def test_with_invalid_template_tag(_configure_settings, tmp_path):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch(
@@ -175,7 +175,7 @@ def test_with_template_tags_in_directory_with_py_extension(_configure_settings, 
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
@@ -189,7 +189,7 @@ def test_debug_setting(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch.dict(environ, {"DEBUG": "False"})
@@ -204,7 +204,7 @@ def test_debug_env(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
@@ -218,7 +218,7 @@ def test_time_zone_default(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
@@ -232,7 +232,7 @@ def test_time_zone_setting(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch.dict(environ, {"TIME_ZONE": "America/Chicago"})
@@ -247,7 +247,7 @@ def test_time_zone_env(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
@@ -260,7 +260,7 @@ def test_staticfiles_dirs(_configure_settings):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
@@ -279,7 +279,7 @@ def test_staticfiles_dirs_content(_configure_settings, tmp_path: Path):
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("coltrane._configure_settings")
