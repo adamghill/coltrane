@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 
 dependencies = [
-    "coltrane >= 1.0.0rc1, < 2"
+    "coltrane >= 1.0.0, < 2"
 ]
 
 [build-system]
