@@ -37,6 +37,10 @@ fmt:
     .venv/bin/ruff format {{ python_paths }}
     .venv/bin/ruff check --fix {{ python_paths }}
 
+# Functions with a cyclomatic complexity over MAX: a reason to look, not to split. Never fails
+complexity MAX="10":
+    .venv/bin/ruff check --select C901 --config "lint.mccabe.max-complexity={{ MAX }}" --output-format concise --exit-zero src
+
 # Type-check the package code with ty (tests are left out: Django's dynamic attributes)
 type *ARGS="src":
     .venv/bin/ty check {{ ARGS }}
