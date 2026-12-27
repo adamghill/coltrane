@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1rc1
 
 - Fix `whitenoise` not adding a hash to the names of static files or compressing them, which has been broken since Django 5.1.
 - Fix `record` and `collectstatic` not copying the `static` directory of a standalone site.
