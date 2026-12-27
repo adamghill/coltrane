@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix `coltrane --version` showing the version of `rich-click`.
+
 ## 1.0.1rc1
 
 - Fix `whitenoise` not adding a hash to the names of static files or compressing them, which has been broken since Django 5.1.
