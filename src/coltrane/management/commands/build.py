@@ -209,11 +209,6 @@ class Command(BaseCommand):
 
         collectstatic_future = self._call_collectstatic()
 
-        compress_future = None
-
-        if is_dj_cinch_installed():
-            compress_future = self._call_compress()
-
         self.output_directory = get_output_directory()
         self._success("Use output directory of ", ending="")
         self.stdout.write(self.style.WARNING(str(self.output_directory)))
@@ -232,9 +227,10 @@ class Command(BaseCommand):
         collectstatic_stdout = collectstatic_future.result()
         spinner.succeed(collectstatic_stdout)
 
-        if compress_future:
+        if is_dj_cinch_installed():
+            # Compress after `collectstatic` is done because it can need the hashed filenames
             spinner.start("Compress files")
-            compress_stdout = compress_future.result()
+            compress_stdout = self._call_compress().result()
             spinner.succeed(compress_stdout)
 
         spinner.start("Copy extra files")

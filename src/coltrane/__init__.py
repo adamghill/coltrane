@@ -302,7 +302,10 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
 
     if is_whitenoise_installed():
         default_settings["WHITENOISE_MANIFEST_STRICT"] = False
-        default_settings["STATICFILES_STORAGE"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        default_settings["STORAGES"] = {
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        }
 
     default_settings["STATICFILES_FINDERS"] = (
         "django.contrib.staticfiles.finders.FileSystemFinder",

@@ -1,6 +1,6 @@
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import Mock, patch
 
 from coltrane import _merge_settings
 from tests.init.test_initialize import (  # type: ignore
@@ -36,7 +36,10 @@ def test_merge_settings_with_whitenoise():
     expected.update(
         {
             "WHITENOISE_MANIFEST_STRICT": False,
-            "STATICFILES_STORAGE": ANY,
+            "STORAGES": {
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+            },
         }
     )
 
