@@ -57,7 +57,7 @@ Use the `compress` templatetag like normal (no need to `load` it in the template
 ```html
 <head>
     {% compress css %}
-    <link href="{% static 'css/styles.css' %}" rel="stylesheet" type="text/css">
+    <link href="{% site_static 'css/styles.css' %}" rel="stylesheet" type="text/css">
     {% endcompress %}
 </head>
 ```

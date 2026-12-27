@@ -47,6 +47,20 @@ Remove these because there is only one renderer and its features are always on:
 - `COLTRANE_MARKDOWN_RENDERER` in `.env`
 - `markdown_renderer` and `mistune_plugins` in `coltrane.toml`, which are now an error
 
+## Static files
+
+For a standalone site, use `site_static` for files in the site's `static` directory. `static` is now Django's own template tag, so it does not find them.
+
+```html
+<!-- before -->
+<link href="{% static 'css/styles.css' %}" rel="stylesheet">
+
+<!-- after -->
+<link href="{% site_static 'css/styles.css' %}" rel="stylesheet">
+```
+
+Keep using `static` for files from installed apps, or inside an existing Django project.
+
 ## Compressing CSS and JavaScript
 
 [`dj-cinch`](https://github.com/adamghill/dj-cinch) replaces `django-compressor`. The `compress` template tag and management command are the same.
