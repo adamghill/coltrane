@@ -4,6 +4,18 @@
 
 Python 3.11 and Django 5.2 are now the minimum versions.
 
+## Version
+
+Change the `coltrane` dependency in `pyproject.toml`. Projects made with `coltrane create` have `coltrane <= 1`, which stays on 0.40.0.
+
+```toml
+dependencies = [
+    "coltrane >= 1.0.0rc1, < 2",
+]
+```
+
+There is no 1.0.0 release because `coltrane <= 1` allows it, so those projects would have been upgraded without a change to `pyproject.toml`. The first stable release is 1.0.1.
+
 ## Settings
 
 Each setting now has [one place to go](configuration.md#where-settings-go).
