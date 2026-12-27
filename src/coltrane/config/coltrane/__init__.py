@@ -131,7 +131,9 @@ class Config(Base):
                 continue
 
             if name not in ENV_SETTINGS:
-                logger.warning(f"{env_name} is ignored. Set `{name}` in coltrane.toml or Django settings instead.")
+                logger.warning(
+                    f"{env_name} is ignored. Set `{name}` in coltrane.toml or Django settings instead."
+                )
                 continue
 
             if name == "is_secure":

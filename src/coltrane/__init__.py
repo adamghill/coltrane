@@ -1,5 +1,6 @@
 import logging
 import sys
+from contextlib import suppress
 from copy import deepcopy
 from os import environ, getcwd, getenv
 from pathlib import Path
@@ -173,7 +174,9 @@ def _check_coltrane_settings(django_settings: dict[str, Any]) -> None:
         key = name.upper()
 
         if f"COLTRANE_{key}" in django_settings or key in django_settings.get("COLTRANE", {}):
-            raise ColtraneSettingError(f"`{key}` cannot be passed to `initialize()`. Set `{name}` in coltrane.toml.")
+            raise ColtraneSettingError(
+                f"`{key}` cannot be passed to `initialize()`. Set `{name}` in coltrane.toml."
+            )
 
 
 def _get_dj_cinch_settings() -> dict[str, Any]:
@@ -185,7 +188,12 @@ def _get_dj_cinch_settings() -> dict[str, Any]:
 
     if is_minify_installed():
         dj_cinch_settings["BACKENDS"] = {
-            "css": {"FILTERS": ["dj_cinch.filters.css_default.CssAbsoluteFilter", "dj_cinch.filters.minify.CssFilter"]},
+            "css": {
+                "FILTERS": [
+                    "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                    "dj_cinch.filters.minify.CssFilter",
+                ]
+            },
             "js": {"FILTERS": ["dj_cinch.filters.minify.JsFilter"]},
         }
 
@@ -329,12 +337,14 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         django_settings["BASE_DIR"] = Path(django_settings["BASE_DIR"])
 
     # Override STATIC_ROOT if the output directory is manually set
-    try:
-        django_settings["STATIC_ROOT"] = Path(django_settings["COLTRANE"]["OUTPUT"]["DIRECTORY"]) / "static"
-    except KeyError:
-        pass
+    with suppress(KeyError):
+        django_settings["STATIC_ROOT"] = (
+            Path(django_settings["COLTRANE"]["OUTPUT"]["DIRECTORY"]) / "static"
+        )
 
-    django_settings = dict_merge(default_settings, django_settings, destination_overrides_source=True)
+    django_settings = dict_merge(
+        default_settings, django_settings, destination_overrides_source=True
+    )
     logger.debug(f"Merged settings: {django_settings}")
 
     return django_settings
@@ -368,8 +378,6 @@ def initialize(**django_settings) -> WSGIHandler:
     base_dir = _get_base_dir(django_settings.get("BASE_DIR"))
     _load_environment_variables(base_dir=base_dir, django_settings=django_settings)
 
-    # coltrane_sites = django_settings.get("COLTRANE_SITES", {})
-
     django_settings = _merge_settings(base_dir, django_settings)
     _configure_settings(django_settings)
 
@@ -387,7 +395,7 @@ def run() -> None:
         if is_dj_cinch_installed():
             from coltrane.compress import compress
 
-            print(compress(sys.argv))  # noqa: T201
+            print(compress(sys.argv))  # noqa: T201 - the output of a command
         else:
             logger.error("dj-cinch is not installed.")
     else:

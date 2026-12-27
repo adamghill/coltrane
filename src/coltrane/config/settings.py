@@ -137,13 +137,13 @@ config: Config | None = None
 
 
 def reset_config_cache():
-    global config  # noqa: PLW0603
+    global config
 
     config = None
 
 
 def get_config(base_dir: Path | None = None) -> Config:
-    global config  # noqa: PLW0603
+    global config
 
     if config is not None:
         return config

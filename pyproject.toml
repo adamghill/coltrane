@@ -146,7 +146,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001"]
+# PT019: the names it flags are mocks from `@patch`, not fixtures
+"tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001", "PT019"]
+"conftest.py" = ["S106"]
 
 [tool.ty.src]
 # Package code only: tests lean on Django's dynamic attributes, which ty can't see.

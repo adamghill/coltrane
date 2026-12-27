@@ -25,10 +25,14 @@ def _write_files(base_dir, files):
 def _run(cwd, app, *args):
     """Run `app.py` in its own process, because the static files settings depend on the command in `argv`."""
 
-    env = {key: value for key, value in os.environ.items() if not key.startswith(("COLTRANE_", "DJANGO_"))}
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("COLTRANE_", "DJANGO_"))
+    }
     env["COLTRANE_SITE_URL"] = "http://localhost"
 
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, app, *args], cwd=cwd, env=env, capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stdout + result.stderr
@@ -81,4 +85,7 @@ def test_collectstatic_custom_sites(tmp_path):
 
     _run(base_dir, "app.py", "collectstatic", "--noinput")
 
-    assert _get_css_files(base_dir / "output") == ["static/a/static/site.css", "static/b/static/site.css"]
+    assert _get_css_files(base_dir / "output") == [
+        "static/a/static/site.css",
+        "static/b/static/site.css",
+    ]

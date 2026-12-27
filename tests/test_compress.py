@@ -17,7 +17,10 @@ def sites(two_sites, settings, tmp_path):
     settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "django.contrib.staticfiles", "dj_cinch"]
     settings.STATIC_URL = "/static/"
     settings.STATIC_ROOT = tmp_path / "static"
-    settings.STATICFILES_FINDERS = ["coltrane.finders.ColtraneSiteFinder", "dj_cinch.finders.CompressorFinder"]
+    settings.STATICFILES_FINDERS = [
+        "coltrane.finders.ColtraneSiteFinder",
+        "dj_cinch.finders.CompressorFinder",
+    ]
     settings.DJ_CINCH = {"ENABLED": True, "OFFLINE": True}
     # Load the engines again, with the template tags of the new apps
     settings.TEMPLATES = two_sites.config.get_templates_settings()
@@ -92,4 +95,6 @@ def test_site_static_without_site(sites):
     with pytest.raises(MissingSiteError, match=r"a\.css"):
         template.render()
 
-    assert engines["b"].from_string("{% site_static 'a.css' %}").render() == "/static/b/static/a.css"
+    assert (
+        engines["b"].from_string("{% site_static 'a.css' %}").render() == "/static/b/static/a.css"
+    )

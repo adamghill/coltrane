@@ -17,7 +17,9 @@ urlpatterns = [
     path("third-party", lambda request: HttpResponse(render_to_string("page.html", {}, request))),
     path(
         "from-string",
-        lambda _: HttpResponse(engines["django"].from_string("{% include '_part.html' %}").render()),
+        lambda _: HttpResponse(
+            engines["django"].from_string("{% include '_part.html' %}").render()
+        ),
     ),
     *urls.urlpatterns,
 ]
@@ -57,7 +59,9 @@ def test_without_middleware(get, settings, site):
 
 @pytest.mark.parametrize("site", ["a", "b"])
 def test_markdown(get, sites, site):
-    content = "---\ntemplate: md.html\n---\n{% include '_part.html' %}\n\n{% include_md '_note.md' %}"
+    content = (
+        "---\ntemplate: md.html\n---\n{% include '_part.html' %}\n\n{% include_md '_note.md' %}"
+    )
     (sites.base_dir / site / "content/post.md").write_text(content)
 
     actual = get(site, "/post")
@@ -112,11 +116,16 @@ def test_template_tags_are_per_site(sites, monkeypatch, settings):
 
 def test_build_uses_first_site(sites, settings, tmp_path, monkeypatch):
     monkeypatch.setattr("coltrane.management.commands.build.is_dj_cinch_installed", lambda: False)
-    settings.COLTRANE = {"SITE_URL": "http://a.com", "OUTPUT": {"DIRECTORY": str(tmp_path / "output")}}
+    settings.COLTRANE = {
+        "SITE_URL": "http://a.com",
+        "OUTPUT": {"DIRECTORY": str(tmp_path / "output")},
+    }
     settings.STATIC_ROOT = tmp_path / "output/static"
     settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, "django.contrib.staticfiles"]
     settings.STATIC_URL = "static/"
-    (sites.base_dir / "a/content/post.md").write_text("---\ntemplate: md.html\n---\n{% include '_part.html' %}")
+    (sites.base_dir / "a/content/post.md").write_text(
+        "---\ntemplate: md.html\n---\n{% include '_part.html' %}"
+    )
 
     call_command("build", force=True, threads=1)
 
@@ -126,7 +135,9 @@ def test_build_uses_first_site(sites, settings, tmp_path, monkeypatch):
 @pytest.fixture
 def memory_cache(settings):
     # Unlike the dummy cache, this pickles the values
-    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "sites"}}
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "sites"}
+    }
     cache.clear()
     yield
     cache.clear()
@@ -139,8 +150,12 @@ def test_cache_is_per_site(get, sites, settings, memory_cache, setting):
     for site in ["a", "b"]:
         (sites.base_dir / site / "data").mkdir()
         (sites.base_dir / site / "data/who.json").write_text(f'{{"name": "{site}"}}')
-        (sites.base_dir / site / "templates/who.html").write_text("{{ data.who.name }} {{ request.GET.q }}")
-        (sites.base_dir / site / "content/post.md").write_text("---\ntemplate: md.html\n---\n{{ data.who.name }}")
+        (sites.base_dir / site / "templates/who.html").write_text(
+            "{{ data.who.name }} {{ request.GET.q }}"
+        )
+        (sites.base_dir / site / "content/post.md").write_text(
+            "---\ntemplate: md.html\n---\n{{ data.who.name }}"
+        )
 
     # The second time is from the cache
     for query in ["1", "2"]:
@@ -165,7 +180,9 @@ def test_get_site(sites, hosts_a, hosts_b, host, expected):
     sites["a"].hosts = hosts_a
     sites["b"].hosts = hosts_b
 
-    assert sites.config.get_site(RequestFactory().get("/", headers={"host": host})).folder == expected
+    assert (
+        sites.config.get_site(RequestFactory().get("/", headers={"host": host})).folder == expected
+    )
 
 
 def test_get_site_without_host(sites):

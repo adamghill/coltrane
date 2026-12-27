@@ -62,12 +62,12 @@ def blob():
 <div class="codehilite"><pre><span></span><code><span class="k">def</span> <span class="nf">blob</span><span class="p">():</span>
     <span class="k">pass</span>
 </code></pre></div>
-"""  # noqa: E501
+"""
     expected_variant = """<h1 id="title">{{ title }}</h1>
 <div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">blob</span><span class="p">():</span>
     <span class="k">pass</span>
 </code></pre></div>
-"""  # noqa: E501
+"""
 
     assert metadata.get("title") == "My test markdown title"
     assert content in (expected, expected_variant)
@@ -97,7 +97,7 @@ function App() {
 <span class="w">  </span><span class="p">);</span>
 <span class="p">&#125;</span>
 </code></pre></div>
-"""  # noqa: E501
+"""
 
     assert metadata.get("title") == "My test markdown title"
     assert content == expected

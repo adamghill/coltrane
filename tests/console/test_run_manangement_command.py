@@ -14,6 +14,8 @@ def test_run_management_command(tmp_path):
         with patch("coltrane.console.run_process") as run_process:
             _run_management_command("test-command", "arg1")
 
-            run_process.assert_called_once_with([tmp_path / APP_DIR / "app.py", "test-command", "arg1"])
+            run_process.assert_called_once_with(
+                [tmp_path / APP_DIR / "app.py", "test-command", "arg1"]
+            )
 
         getcwd.assert_called_once()

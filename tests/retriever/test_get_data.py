@@ -63,7 +63,9 @@ def test_get_data_directory_sub_directory_with_json(settings, tmp_path: Path, de
     assert actual == expected
 
 
-def test_get_data_directory_sub_directory_with_json_utf8(settings, tmp_path: Path, default_site: Site):
+def test_get_data_directory_sub_directory_with_json_utf8(
+    settings, tmp_path: Path, default_site: Site
+):
     settings.BASE_DIR = tmp_path
 
     (tmp_path / "data").mkdir()
@@ -92,7 +94,9 @@ def test_get_data_directory_sub_directory_with_json5(settings, tmp_path: Path, d
     assert actual == expected
 
 
-def test_get_data_directory_sub_directory_with_json5_utf8(settings, tmp_path: Path, default_site: Site):
+def test_get_data_directory_sub_directory_with_json5_utf8(
+    settings, tmp_path: Path, default_site: Site
+):
     settings.BASE_DIR = tmp_path
     settings.COLTRANE["DATA_JSON5"] = True
 

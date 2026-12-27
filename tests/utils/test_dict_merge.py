@@ -17,7 +17,7 @@ def test_dict_merge_existing_key():
     source = {"test": 1}
     destination = {"test": 2}
 
-    with pytest.raises(Exception) as e:
+    with pytest.raises(Exception, match="Conflict at test") as e:
         dict_merge(source, destination)
 
     assert e.exconly() == "Exception: Conflict at test"

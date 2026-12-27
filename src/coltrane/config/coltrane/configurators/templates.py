@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class TemplatesConfigurator:
-    def __init__(self, config: "Config", *args, **kwargs):  # noqa: ARG002
+    def __init__(self, config: "Config", *args, **kwargs):
         self.config = config
 
     def _get_template_tag_module_name(self, file: Path) -> str:
@@ -31,8 +31,7 @@ class TemplatesConfigurator:
 
         module_name = module_name.replace("/", ".")
 
-        if module_name.startswith("."):
-            module_name = module_name[1:]
+        module_name = module_name.removeprefix(".")
 
         if module_name.endswith(".py"):
             module_name = module_name[:-3]

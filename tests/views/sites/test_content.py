@@ -102,7 +102,7 @@ def test_template_without_slash(client, settings, tmp_path: Path):
     assert response.status_code == 200
 
     actual = response.content.decode()
-    assert "Test template 1" == actual
+    assert actual == "Test template 1"
 
 
 def test_template_with_slash(client, settings, tmp_path: Path):
@@ -116,7 +116,7 @@ def test_template_with_slash(client, settings, tmp_path: Path):
     assert response.status_code == 200
 
     actual = response.content.decode()
-    assert "Test template 2" == actual
+    assert actual == "Test template 2"
 
 
 def test_md_with_template(client, settings, tmp_path: Path):
@@ -180,5 +180,5 @@ static 1
 
     actual = _client_get(client, "/static-1")
 
-    assert 200 == actual.status_code
+    assert actual.status_code == 200
     assert '<img src="example/static/img/example.png" />' in actual.content.decode()

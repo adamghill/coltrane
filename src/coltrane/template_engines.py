@@ -46,7 +46,11 @@ def find_site(request: HttpRequest | None = None, engine: Engine | None = None) 
     if site := _current_site.get():
         return site
 
-    engine_names = [backend.name for backend in engines.all() if engine and getattr(backend, "engine", None) is engine]
+    engine_names = [
+        backend.name
+        for backend in engines.all()
+        if engine and getattr(backend, "engine", None) is engine
+    ]
 
     return next((site for site in get_config().sites if site.engine_name in engine_names), None)
 
