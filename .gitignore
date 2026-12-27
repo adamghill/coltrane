@@ -72,9 +72,6 @@ target/
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# pyenv
-.python-version
-
 # celery beat schedule file
 celerybeat-schedule
 
@@ -83,6 +80,7 @@ celerybeat-schedule
 
 # Environments
 # .env
+.venv/
 .venv*
 env/
 venv/
@@ -100,8 +98,11 @@ venv.bak/
 # mkdocs documentation
 /site
 
-# mypy
-.mypy_cache/
+# tooling
+.nox/
+.ruff_cache/
+.benchmarks/
+docs/build/
 
 # vscode
 .vscode/
@@ -112,8 +113,6 @@ TODO.md
 node_modules/
 tags
 staticfiles/
-
-uv.lock
 
 example_standalone/output.json
 example_standalone/output/

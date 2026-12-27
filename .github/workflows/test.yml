@@ -1,0 +1,77 @@
+name: test
+
+# Draft PRs don't run CI: steps are verified locally while in draft, and the full matrix runs
+# once a PR is marked ready for review (and on every later push), then again on main. A change to
+# docs only runs nothing. A private repo runs this only by hand (docs/conventions.md, "test.yml").
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+
+# A new push to a PR cancels the PR's older run. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.11", django: "django>=5.2,<6.0" }
+          - { python: "3.12", django: "django>=5.2,<6.0" }
+          - { python: "3.12", django: "django>=6.0,<6.1" }
+          - { python: "3.12", django: "django>=6.1,<7.0" }
+          - { python: "3.13", django: "django>=5.2,<6.0" }
+          - { python: "3.13", django: "django>=6.0,<6.1" }
+          - { python: "3.13", django: "django>=6.1,<7.0" }
+          - { python: "3.14", django: "django>=5.2,<6.0" }
+          - { python: "3.14", django: "django>=6.0,<6.1" }
+          - { python: "3.14", django: "django>=6.1,<7.0" }
+          - { python: "3.15", django: "django>=6.1,<7.0" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+          activate-environment: true
+      - name: Install package + Django
+        run: uv pip install -e . --group dev "${{ matrix.django }}"
+      - name: Run tests
+        run: python -m pytest
+
+  lint:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Lint Python
+        run: |
+          uvx ruff check src tests conftest.py noxfile.py
+          uvx ruff format --check src tests conftest.py noxfile.py
+
+  build:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install the wheel and import the app
+        run: |
+          uv venv /tmp/wheel-check
+          uv pip install --python /tmp/wheel-check dist/*.whl
+          /tmp/wheel-check/bin/python -c "import coltrane, coltrane.console"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
