@@ -4,16 +4,18 @@ from unittest.mock import ANY
 import pytest
 
 from coltrane.config.coltrane import Site
-from coltrane.renderer import MistuneMarkdownRenderer
+from coltrane.renderer import MarkdownRenderer
 from tests.fixtures import *  # noqa: F403
 
 
 @pytest.fixture
 def markdown_renderer():
-    return MistuneMarkdownRenderer()
+    return MarkdownRenderer()
 
 
-def test_get_markdown_content_as_html_with_frontmatter(markdown_renderer, settings, tmp_path: Path, default_site: Site):
+def test_get_markdown_content_as_html_with_frontmatter(
+    markdown_renderer, settings, tmp_path: Path, default_site: Site
+):
     settings.BASE_DIR = tmp_path
 
     (tmp_path / "content").mkdir()

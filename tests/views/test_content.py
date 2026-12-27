@@ -1,6 +1,6 @@
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 from coltrane.config.settings import get_config
 
@@ -166,24 +166,28 @@ def test_url_slug_cache(client, settings, tmp_path: Path):
         "content": "<p>test cache</p>\n",
     }
 
-    with patch(
-        "coltrane.views._get_from_cache_if_enabled",
-        return_value=("coltrane/content.html", context),
-    ) as _get_from_cache_if_enabled:
-        with patch("coltrane.views._set_in_cache_if_enabled") as _set_in_cache_if_enabled:
-            response = client.get("/test-this-cache")
-            assert response.status_code == 200
-            assert response.headers.get("Cache-Control") == "max-age=15"
-            assert response.headers.get("Expires")
-            original_expires = response.headers.get("Expires")
+    with (
+        patch(
+            "coltrane.views._get_from_cache_if_enabled",
+            return_value=("coltrane/content.html", context),
+        ) as _get_from_cache_if_enabled,
+        patch("coltrane.views._set_in_cache_if_enabled") as _set_in_cache_if_enabled,
+    ):
+        response = client.get("/test-this-cache")
+        assert response.status_code == 200
+        assert response.headers.get("Cache-Control") == "max-age=15"
+        assert response.headers.get("Expires")
+        original_expires = response.headers.get("Expires")
 
-            # Call view again
-            response = client.get("/test-this-cache")
-            assert response.status_code == 200
-            assert response.headers.get("Expires") == original_expires
+        # Call view again
+        response = client.get("/test-this-cache")
+        assert response.status_code == 200
+        assert response.headers.get("Expires") == original_expires
 
-            _get_from_cache_if_enabled.assert_has_calls(calls=[call("test-this-cache"), call("test-this-cache")])
-            _set_in_cache_if_enabled.assert_not_called()
+        _get_from_cache_if_enabled.assert_has_calls(
+            calls=[call("test-this-cache", ANY), call("test-this-cache", ANY)]
+        )
+        _set_in_cache_if_enabled.assert_not_called()
 
 
 def test_url_slug_direct_template(client, settings, tmp_path: Path):
@@ -252,7 +256,9 @@ def test_url_multiple_wildcards_and_multiple_subdirectories(client, settings, tm
     _setup_settings(settings, tmp_path)
 
     (tmp_path / "templates" / "new" / "another" / "*").mkdir(parents=True)
-    (tmp_path / "templates" / "new" / "another" / "*" / "*.html").write_text("multiple asterisk in subdirectory")
+    (tmp_path / "templates" / "new" / "another" / "*" / "*.html").write_text(
+        "multiple asterisk in subdirectory"
+    )
 
     response = client.get("/new/another/something/test-this-should-200")
     assert response.status_code == 200
@@ -288,12 +294,32 @@ def test_static(client, settings, tmp_path: Path):
     text = """
 static 1
 
-<img src="{% static 'img/example.png' %}" />
+<img src="{% site_static 'img/example.png' %}" />
 """
     (settings.BASE_DIR / "templates").mkdir(parents=True)
     (settings.BASE_DIR / "templates/static-1.html").write_text(text)
 
     actual = client.get("/static-1")
 
-    assert 200 == actual.status_code
+    assert actual.status_code == 200
     assert '<img src="static/img/example.png" />' in actual.content.decode()
+
+
+def test_standard_static(client, settings, tmp_path: Path):
+    _setup_settings(settings, tmp_path)
+    settings.STATIC_URL = "/static/"
+
+    text = """
+static 2
+
+<img src="{% static 'img/example.png' %}" />
+"""
+    (settings.BASE_DIR / "templates").mkdir(parents=True)
+    (settings.BASE_DIR / "templates/static-2.html").write_text(text)
+
+    actual = client.get("/static-2")
+
+    assert actual.status_code == 200
+    # Standard static tag behavior (STATIC_URL + path)
+    # Assuming STATIC_URL is /static/ left in settings
+    assert '<img src="/static/img/example.png" />' in actual.content.decode()

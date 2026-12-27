@@ -28,7 +28,9 @@ gunicorn -b localhost:8000 app:wsgi
 
 ## Whitenoise
 
-[`whitenoise`](https://whitenoise.evans.io/) allows regular `WSGI` servers to serve static files without needing to move assets to S3 or another hosted file platform. It will be configured automatically when `DEBUG` is set to `False`.
+[`whitenoise`](https://whitenoise.evans.io/) allows regular `WSGI` servers to serve static files without needing to move assets to S3 or another hosted file platform. It will be configured automatically when it is installed.
+
+`collectstatic` and `coltrane record` add a hash to the name of each static file, e.g. `styles.abcd1234.css`, and compress it, so that browsers can cache it for a long time. The template tags for static files use the hashed name when `DEBUG` is `False`.
 
 ## Hosting
 

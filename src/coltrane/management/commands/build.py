@@ -2,7 +2,7 @@ import logging
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import redirect_stdout
+from contextlib import suppress
 from io import StringIO
 from multiprocessing import cpu_count
 from pathlib import Path
@@ -13,8 +13,9 @@ from django.conf import settings
 from django.contrib.sitemaps.views import sitemap
 from django.core import management
 from django.core.management.base import BaseCommand
-from halo import Halo  # type: ignore
-from log_symbols.symbols import LogSymbols  # type: ignore
+from django.core.signals import setting_changed
+from halo import Halo
+from log_symbols.symbols import LogSymbols
 
 from coltrane.config.paths import (
     get_base_directory,
@@ -25,7 +26,7 @@ from coltrane.config.paths import (
 )
 from coltrane.feeds import ContentFeed
 from coltrane.manifest import Manifest, ManifestItem
-from coltrane.module_finder import is_django_compressor_installed
+from coltrane.module_finder import is_dj_cinch_installed
 from coltrane.renderer import StaticRequest
 from coltrane.retriever import get_content_paths
 from coltrane.urls import sitemaps
@@ -84,7 +85,7 @@ class Command(BaseCommand):
             raise AssertionError("Missing output directory")
 
         content_feed = ContentFeed()
-        feed = content_feed.get_feed(None, request=self.request)  # type: ignore
+        feed = content_feed.get_feed(None, request=self.request)
         rss_xml = feed.writeString("utf-8")
 
         (self.output_directory / "rss.xml").write_text(rss_xml)
@@ -113,7 +114,9 @@ class Command(BaseCommand):
         # Get output from standard out and clean it up
         stdout.seek(0)
         collectstatic_stdout = stdout.read()
-        collectstatic_stdout = collectstatic_stdout.replace(f" copied to '{get_output_static_directory()!s}'", "")[1:-2]
+        collectstatic_stdout = collectstatic_stdout.replace(
+            f" copied to '{get_output_static_directory()!s}'", ""
+        )[1:-2]
 
         collectstatic_stdout = f"Copy {collectstatic_stdout}"
 
@@ -124,28 +127,15 @@ class Command(BaseCommand):
 
     @threadpool
     def _call_compress(self) -> str:
-        stdout = StringIO()
-        stderr = StringIO()
+        from dj_cinch.conf import settings as dj_cinch_settings
 
-        # Force DEBUG to always be `False` so that
+        from coltrane.compress import compress
+
+        # Force DEBUG to always be `False` so that the hashed filenames are used
         settings.DEBUG = False
-        settings.COMPRESS_OFFLINE = True
+        dj_cinch_settings.OFFLINE = True
 
-        # redirect_stdout is required
-        # https://github.com/django-compressor/django-compressor/blob/develop/compressor/management/commands/compress.py#L385
-        with redirect_stdout(stdout):
-            management.call_command(
-                "compress",
-                verbosity=1,
-                stdout=None,
-                stderr=stderr,
-            )
-
-        compress_stdout = (
-            stdout.getvalue().replace("Compressing... done\n", "").replace("Compressed ", "Compress ")[:-2]
-        )
-
-        return compress_stdout
+        return compress().replace("Compressed ", "Compress ")
 
     def _output_markdown_file(self, markdown_file: Path) -> None:
         if not self.manifest:
@@ -193,18 +183,24 @@ class Command(BaseCommand):
             settings.COLTRANE["OUTPUT"]["PATH"] = options["output"]
 
             # Override STATIC_ROOT if the output directory name is manually set
-            try:
-                settings.STATIC_ROOT = get_base_directory() / settings.COLTRANE["OUTPUT"]["PATH"] / "static"
-            except KeyError:
-                pass
+            with suppress(KeyError):
+                settings.STATIC_ROOT = (
+                    get_base_directory() / settings.COLTRANE["OUTPUT"]["PATH"] / "static"
+                )
 
             # Override STATIC_ROOT if the output directory is manually set
-            try:
+            with suppress(KeyError):
                 settings.STATIC_ROOT = Path(settings.COLTRANE["OUTPUT"]["DIRECTORY"]) / "static"
-            except KeyError:
-                pass
 
-    def handle(self, *args, **options):  # noqa: ARG002
+            # `dj-cinch` keeps the first `STATIC_ROOT` that it reads until this signal is sent
+            setting_changed.send(
+                sender=self.__class__,
+                setting="STATIC_ROOT",
+                value=settings.STATIC_ROOT,
+                enter=True,
+            )
+
+    def handle(self, *args, **options):
         self.is_force: bool = False
         self.manifest: Manifest | None = None
         self.output_result_counts.create_count = 0
@@ -222,11 +218,6 @@ class Command(BaseCommand):
         self._set_output_directory(options)
 
         collectstatic_future = self._call_collectstatic()
-
-        compress_future = None
-
-        if is_django_compressor_installed():
-            compress_future = self._call_compress()
 
         self.output_directory = get_output_directory()
         self._success("Use output directory of ", ending="")
@@ -246,9 +237,10 @@ class Command(BaseCommand):
         collectstatic_stdout = collectstatic_future.result()
         spinner.succeed(collectstatic_stdout)
 
-        if compress_future:
+        if is_dj_cinch_installed():
+            # Compress after `collectstatic` is done because it can need the hashed filenames
             spinner.start("Compress files")
-            compress_stdout = compress_future.result()
+            compress_stdout = self._call_compress().result()
             spinner.succeed(compress_stdout)
 
         spinner.start("Copy extra files")
@@ -266,10 +258,8 @@ class Command(BaseCommand):
             self._success("Force update because static file(s) updated")
 
         if options.get("threads"):
-            try:
+            with suppress(ValueError):
                 self.threads_count = int(options["threads"])
-            except ValueError:
-                pass
         else:
             try:
                 self.threads_count = (cpu_count() // 2) - 1
@@ -281,7 +271,9 @@ class Command(BaseCommand):
         with ThreadPoolExecutor(max_workers=self.threads_count) as executor:
             logger.debug(f"Multithread with {self.threads_count} threads")
             pluralized_threads = "s" if self.threads_count > 1 else ""
-            spinner.text = f"Create HTML files (use {self.threads_count} thread{pluralized_threads})"
+            spinner.text = (
+                f"Create HTML files (use {self.threads_count} thread{pluralized_threads})"
+            )
 
             for path in get_content_paths(request=self.request):
                 future = executor.submit(self._output_markdown_file, path)
@@ -331,10 +323,16 @@ class Command(BaseCommand):
         self.stdout.write("")
 
         if self.errors:
-            self.stderr.write(self.style.ERROR(f"Static site output completed with errors in {elapsed_time:.4f}s\n"))
+            self.stderr.write(
+                self.style.ERROR(
+                    f"Static site output completed with errors in {elapsed_time:.4f}s\n"
+                )
+            )
 
             if "ignore" not in options or not options["ignore"]:
                 # Call sys.exit explicitly instead of CommandError for nicer error output
                 sys.exit(1)
         else:
-            self.stdout.write(self.style.SUCCESS(f"Static site output completed in {elapsed_time:.4f}s"))
+            self.stdout.write(
+                self.style.SUCCESS(f"Static site output completed in {elapsed_time:.4f}s")
+            )

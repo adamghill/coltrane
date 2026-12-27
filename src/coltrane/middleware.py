@@ -1,4 +1,5 @@
 from coltrane.config import settings
+from coltrane.template_engines import use_site
 
 
 class IsSecureMiddleware:
@@ -20,3 +21,14 @@ class IsSecureMiddleware:
 
         response = self.get_response(request)
         return response
+
+
+class SiteMiddleware:
+    """Sets the current site, so that code which does not know about sites finds the right templates."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        with use_site(settings.get_config().get_site(request)):
+            return self.get_response(request)

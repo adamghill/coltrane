@@ -1,5 +1,24 @@
-from django.conf import settings
+from coltrane.config.settings import get_config, get_template_settings
 
 
-def coltrane(request):  # noqa: ARG001
-    return settings.COLTRANE
+def coltrane(request):
+    coltrane_settings = get_template_settings()
+
+    site = request.site if hasattr(request, "site") else get_config().get_site(request)
+
+    if site:
+        if site.title:
+            coltrane_settings["TITLE"] = site.title
+
+        if site.description:
+            coltrane_settings["DESCRIPTION"] = site.description
+
+        if site.site_url:
+            coltrane_settings["SITE_URL"] = site.site_url
+
+        if site.data:
+            coltrane_settings["DATA"] = site.data
+
+    return {
+        "coltrane_config": coltrane_settings,
+    }

@@ -1,0 +1,31 @@
+# prek (or pre-commit) hooks. Install them once per clone: `uvx prek install`.
+# The Python checks call the justfile, so the hooks, the recipes and CI run the same thing.
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-toml
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+  - repo: local
+    hooks:
+      - id: lint
+        name: ruff (just lint)
+        entry: just lint
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: type
+        name: ty (just type)
+        entry: just type
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: uv-lock
+        name: uv.lock matches pyproject.toml
+        entry: uv lock --check
+        language: system
+        pass_filenames: false
+        files: ^(pyproject\.toml|uv\.lock)$

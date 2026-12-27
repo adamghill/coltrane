@@ -21,7 +21,9 @@ class ContentFeed(Feed):
         site_url = get_site_url()
 
         if not site_url:
-            raise AssertionError("COLTRANE_SITE_URL in .env or COLTRANE.SITE_URL in settings file is required")
+            raise AssertionError(
+                "`site_url` is required in coltrane.toml, `COLTRANE` Django settings, or COLTRANE_SITE_URL"
+            )
 
         return site_url
 
@@ -42,8 +44,7 @@ class ContentFeed(Feed):
     def item_link(self, item: ContentItem):
         site_url = self.site_url
 
-        if site_url.endswith("/"):
-            site_url = site_url[:-1]
+        site_url = site_url.removesuffix("/")
 
         link = f"{site_url}{item.relative_url}"
 
@@ -53,5 +54,5 @@ class ContentFeed(Feed):
         if publish_date := item.metadata.get("publish_date"):
             return publish_date
 
-    def link(self, obj):  # noqa: ARG002
+    def link(self, obj):
         return self.site_url

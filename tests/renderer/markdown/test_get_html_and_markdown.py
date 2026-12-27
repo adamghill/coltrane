@@ -5,24 +5,26 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from coltrane.renderer import MistuneMarkdownRenderer
+from coltrane.renderer import MarkdownRenderer
 from tests.fixtures import *  # noqa: F403
 
 
 @pytest.fixture
 def markdown_renderer():
-    return MistuneMarkdownRenderer()
+    return MarkdownRenderer()
 
 
 @patch(
-    "coltrane.renderer.MistuneMarkdownRenderer._get_markdown_content_as_html",
+    "coltrane.renderer.MarkdownRenderer._get_markdown_content_as_html",
     return_value=("some-content", None),
 )
 def test_handle_none_metadata(_get_markdown_content_as_html, markdown_renderer, default_site):
     markdown_renderer.get_html_and_markdown("some-slug", site=default_site)
 
 
-def test_publish_date_datetime_in_metadata(markdown_renderer, settings, tmp_path: Path, default_site):
+def test_publish_date_datetime_in_metadata(
+    markdown_renderer, settings, tmp_path: Path, default_site
+):
     settings.BASE_DIR = tmp_path
     settings.TIME_ZONE = "UTC"
 
@@ -38,7 +40,9 @@ publish_date: 2022-02-26 10:26:02
     (_, metadata) = markdown_renderer.get_html_and_markdown("test-1", site=default_site)
 
     assert isinstance(metadata["publish_date"], datetime)
-    assert metadata["publish_date"] == datetime(2022, 2, 26, 10, 26, 2, 0, tzinfo=ZoneInfo(key="UTC"))
+    assert metadata["publish_date"] == datetime(
+        2022, 2, 26, 10, 26, 2, 0, tzinfo=ZoneInfo(key="UTC")
+    )
 
 
 def test_publish_date_date_in_metadata(markdown_renderer, settings, tmp_path: Path, default_site):

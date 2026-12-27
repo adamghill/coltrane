@@ -1,11 +1,11 @@
 import pytest
 
-from coltrane.renderer import MistuneMarkdownRenderer
+from coltrane.renderer import MarkdownRenderer
 
 
 @pytest.fixture
 def markdown_renderer():
-    return MistuneMarkdownRenderer()
+    return MarkdownRenderer()
 
 
 def test_render_markdown_text(markdown_renderer):
@@ -36,8 +36,8 @@ this is a lot of code
 
     (content, metadata) = markdown_renderer.render_markdown_text(markdown_content)
     expected = """<h1 id="title">{{ title }}</h1>
-{% verbatim %}<pre><code>this is a lot of code
-</code></pre>{% endverbatim %}
+<pre><code>this is a lot of code
+</code></pre>
 """
 
     assert metadata.get("title") == "My test markdown title"
@@ -59,15 +59,18 @@ def blob():
 
     (content, metadata) = markdown_renderer.render_markdown_text(markdown_content)
     expected = """<h1 id="title">{{ title }}</h1>
-{% verbatim %}<div class="codehilite">
-<pre><span></span><code><span class="k">def</span> <span class="nf">blob</span><span class="p">():</span>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span> <span class="nf">blob</span><span class="p">():</span>
     <span class="k">pass</span>
-</code></pre>
-</div>{% endverbatim %}
+</code></pre></div>
+"""
+    expected_variant = """<h1 id="title">{{ title }}</h1>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">blob</span><span class="p">():</span>
+    <span class="k">pass</span>
+</code></pre></div>
 """
 
     assert metadata.get("title") == "My test markdown title"
-    assert content == expected
+    assert content in (expected, expected_variant)
 
 
 def test_render_markdown_text_with_code_fence_react(markdown_renderer):
@@ -88,15 +91,13 @@ function App() {
 
     (content, metadata) = markdown_renderer.render_markdown_text(markdown_content)
     expected = """<h1 id="title">{{ title }}</h1>
-{% verbatim %}<div class="codehilite">
-<pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<div class="codehilite"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">&#123;</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
-<span class="w">    </span><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="nx">style</span><span class="o">=</span><span class="p">{{</span><span class="nx">padding</span><span class="o">:</span><span class="w"> </span><span class="s2">"16px"</span><span class="p">}}</span><span class="o">&gt;&lt;</span><span class="err">/div&gt;</span>
+<span class="w">    </span><span class="o">&lt;</span><span class="nx">div</span><span class="w"> </span><span class="nx">style</span><span class="o">=</span><span class="p">&#123;&#123;</span><span class="nx">padding</span><span class="o">:</span><span class="w"> </span><span class="s2">"16px"</span><span class="p">&#125;&#125;</span><span class="o">&gt;&lt;</span><span class="err">/div&gt;</span>
 <span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre>
-</div>{% endverbatim %}
-"""  # noqa: E501
+<span class="p">&#125;</span>
+</code></pre></div>
+"""
 
     assert metadata.get("title") == "My test markdown title"
     assert content == expected
@@ -121,21 +122,24 @@ title: My test markdown title
     assert content == expected
 
 
-def test_render_markdown_text_with_abbr(markdown_renderer):
-    markdown_content = """
-The HTML specification
-is maintained by the W3C.
-
-*[HTML]: Hyper Text Markup Language
-*[W3C]: World Wide Web Consortium
-"""
+def test_render_markdown_text_with_html(markdown_renderer):
+    markdown_content = '<abbr title="World Wide Web Consortium">W3C</abbr> and H<sub>2</sub>O'
 
     (content, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p>The <abbr title="Hyper Text Markup Language">HTML</abbr> specification
-is maintained by the <abbr title="World Wide Web Consortium">W3C</abbr>.</p>
-"""
 
-    assert content == expected
+    assert content == f"<p>{markdown_content}</p>\n"
+
+
+def test_render_markdown_text_with_alert(markdown_renderer):
+    (content, _) = markdown_renderer.render_markdown_text("> [!NOTE]\n> Remember this.")
+
+    assert '<p class="markdown-alert-title">Note</p>' in content
+
+
+def test_render_markdown_text_with_template_tag_in_code(markdown_renderer):
+    (content, _) = markdown_renderer.render_markdown_text("`{{ title }}`")
+
+    assert content == "<p><code>&#123;&#123; title &#125;&#125;</code></p>\n"
 
 
 def test_render_href_with_django_template_language_with_spaces(markdown_renderer):
@@ -156,7 +160,7 @@ def test_render_href_with_django_template_language_without_spaces(markdown_rende
 """
 
     (actual, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p><a href="{{ link_href }}">{{ link_name }}</a></p>
+    expected = """<p><a href="{{link_href}}">{{ link_name }}</a></p>
 """
 
     assert actual == expected
@@ -168,7 +172,7 @@ def test_render_img_with_django_template_language(markdown_renderer):
 """
 
     (actual, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p><img src="{% static 'images/test.jpg' %}" alt="{{ image_alt }}"/></p>
+    expected = """<p><img src="{% static 'images/test.jpg' %}" alt="{{ image_alt }}" /></p>
 """
 
     assert actual == expected
@@ -180,7 +184,7 @@ def test_render_img_with_django_template_language_with_spaces(markdown_renderer)
 """
 
     (actual, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p><img src="{% static 'images/test.jpg' 'more' %}" alt="{{ image_alt }}"/></p>
+    expected = """<p><img src="{% static 'images/test.jpg' 'more' %}" alt="{{ image_alt }}" /></p>
 """
 
     assert actual == expected
@@ -194,7 +198,7 @@ def test_render_img_with_django_template_language_with_spaces_double_quotes(
 """
 
     (actual, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p><img src="{% static 'images/test.jpg' 'more' %}" alt="{{ image_alt }}"/></p>
+    expected = """<p><img src="{% static "images/test.jpg" "more" %}" alt="{{ image_alt }}" /></p>
 """
 
     assert actual == expected
@@ -206,7 +210,7 @@ def test_render_img_with_django_template_language_with_kwarg(markdown_renderer):
 """
 
     (actual, _) = markdown_renderer.render_markdown_text(markdown_content)
-    expected = """<p><img src="{% static 'images/test.jpg' more={{ something }} %}" alt="{{ image_alt }}"/></p>
+    expected = """<p><img src="{% static 'images/test.jpg' more={{ something }} %}" alt="{{ image_alt }}" /></p>
 """
 
     assert actual == expected

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from django.core.cache import caches
 from django.core.cache.backends.base import BaseCache
 
-from coltrane.config.settings import get_coltrane_settings
+from coltrane.config.settings import get_cache_settings
 
 AVAILABLE_CACHE_SETTINGS_KEYS = [
     "VIEW_CACHE",
@@ -16,7 +16,7 @@ class Cache:
     settings_key: str
     cache_key_namespace: str
     cache: BaseCache
-    seconds: int
+    seconds: int | None
     is_enabled: bool = False
 
     def __init__(self, settings_key: str):
@@ -25,12 +25,12 @@ class Cache:
         if self.settings_key not in AVAILABLE_CACHE_SETTINGS_KEYS:
             raise AssertionError("Invalid cache settings key")
 
-        coltrane_settings = get_coltrane_settings()
+        cache_settings = get_cache_settings(self.settings_key)
 
-        self.is_enabled = "SECONDS" in coltrane_settings.get(self.settings_key, {})
+        self.is_enabled = "SECONDS" in cache_settings
 
         if self.is_enabled:
-            seconds = coltrane_settings[self.settings_key]["SECONDS"]
+            seconds = cache_settings["SECONDS"]
 
             if seconds is None:
                 self.seconds = None
@@ -39,7 +39,7 @@ class Cache:
 
             self.cache_key_namespace = f"coltrane:{self.settings_key.lower()}:"
 
-            cache_name = coltrane_settings[self.settings_key].get("CACHE_NAME", "default")
+            cache_name = cache_settings.get("CACHE_NAME", "default")
             self.cache = caches[cache_name]
 
 

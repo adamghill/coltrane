@@ -4,12 +4,12 @@ from unittest.mock import patch
 import pytest
 
 from coltrane.config.settings import reset_config_cache
-from coltrane.renderer import MistuneMarkdownRenderer, StaticRequest
+from coltrane.renderer import MarkdownRenderer, StaticRequest
 
 
 @pytest.fixture
 def markdown_renderer():
-    return MistuneMarkdownRenderer()
+    return MarkdownRenderer()
 
 
 def test_render_markdown(markdown_renderer, settings, tmp_path: Path):
@@ -67,7 +67,7 @@ test data |{{ debug }}|
 
 
 @patch(
-    "coltrane.renderer.MistuneMarkdownRenderer.render_markdown_path",
+    "coltrane.renderer.MarkdownRenderer.render_markdown_path",
     return_value=("test-content", {}),
 )
 def test_render_markdown_metadata(
@@ -80,7 +80,7 @@ def test_render_markdown_metadata(
     assert metadata.get("content") == "test-content"
 
 
-def test_render_markdown_mistune(markdown_renderer, settings, tmp_path: Path):
+def test_render_markdown_content(markdown_renderer, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
 
     reset_config_cache()

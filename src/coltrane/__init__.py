@@ -1,8 +1,7 @@
 import logging
 import sys
-from contextlib import redirect_stdout
+from contextlib import suppress
 from copy import deepcopy
-from io import StringIO
 from os import environ, getcwd, getenv
 from pathlib import Path
 from typing import Any
@@ -13,10 +12,14 @@ from django.core.handlers.wsgi import WSGIHandler
 from django.core.management import execute_from_command_line
 from dotenv import load_dotenv
 
-from coltrane.config.settings import DEFAULT_COLTRANE_SETTINGS, get_config
+from coltrane.config.coltrane import Coltrane
+from coltrane.config.settings import get_config
+from coltrane.exceptions import ColtraneSettingError
 from coltrane.module_finder import (
-    is_django_compressor_installed,
+    is_dj_cinch_installed,
     is_django_unicorn_installed,
+    is_minify_installed,
+    is_module_available,
     is_unicorn_module_available,
     is_whitenoise_installed,
 )
@@ -30,7 +33,7 @@ __all__ = [
 ]
 
 
-DEFAULT_CACHES_SETTINGS = {
+DEFAULT_CACHES_SETTINGS: dict[str, Any] = {
     "default": {
         "BACKEND": "django.core.cache.backends.dummy.DummyCache",
     }
@@ -38,6 +41,7 @@ DEFAULT_CACHES_SETTINGS = {
 
 DEFAULT_MIDDLEWARE = [
     "coltrane.middleware.IsSecureMiddleware",
+    "coltrane.middleware.SiteMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "django.middleware.http.ConditionalGetMiddleware",
@@ -54,13 +58,6 @@ DEFAULT_INSTALLED_APPS = [
     "django_fastdev",
     "coltrane",
 ]
-
-COLTRANE_SETTINGS_THAT_ARE_ARRAYS = ("EXTRA_FILE_NAMES",)
-COLTRANE_SETTINGS_THAT_ARE_BOOLEANS = (
-    "DISABLE_WILDCARD_TEMPLATES",
-    "IS_SECURE",
-    "DATA_JSON5",
-)
 
 
 def _get_current_command():
@@ -168,57 +165,42 @@ def _get_from_env(env_name: str) -> list[str]:
     return env_values
 
 
-def _set_coltrane_setting(settings: dict, initialize_settings: dict, setting_name: str) -> dict:
+def _check_coltrane_settings(django_settings: dict[str, Any]) -> None:
     """
-    Sets a setting on the `COLTRANE` dictionary that is in the environment or passed
-    in to `initialize`. Environment takes precedence.
-
-    For example:
-    - `COLTRANE_TITLE=Awesome Blog 1` in `.env` equals `COLTRANE['TITLE'] = 'Awesome Blog 1'` in settings
-    - `initialize(COLTRANE_TITLE='Awesome Blog 2')` equals `COLTRANE['TITLE'] = 'Awesome Blog 2'` in settings
-    - `COLTRANE_TITLE=Awesome Blog 3` in `.env` and `initialize(COLTRANE_TITLE='Awesome Blog 4')` equals
-        `COLTRANE['TITLE'] = 'Awesome Blog 3'` in settings
+    Check that `initialize` is not passed anything that belongs in `coltrane.toml`.
     """
 
-    coltrane_setting_name = f"COLTRANE_{setting_name}"
-    value = getenv(coltrane_setting_name) or initialize_settings.get(coltrane_setting_name)
+    for name in Coltrane.__struct_fields__:
+        key = name.upper()
 
-    if value:
-        # Make sure there is a `COLTRANE` setting
-        if "COLTRANE" not in settings:
-            settings["COLTRANE"] = {}
-
-        if setting_name in COLTRANE_SETTINGS_THAT_ARE_ARRAYS:
-            settings["COLTRANE"][setting_name] = value.split(",")
-        elif setting_name in COLTRANE_SETTINGS_THAT_ARE_BOOLEANS:
-            settings["COLTRANE"][setting_name] = False
-
-            if isinstance(value, str):
-                settings["COLTRANE"][setting_name] = value.lower() == "true"
-            elif isinstance(value, bool):
-                settings["COLTRANE"][setting_name] = value is True
-        else:
-            settings["COLTRANE"][setting_name] = value
-
-    return settings
+        if f"COLTRANE_{key}" in django_settings or key in django_settings.get("COLTRANE", {}):
+            raise ColtraneSettingError(
+                f"`{key}` cannot be passed to `initialize()`. Set `{name}` in coltrane.toml."
+            )
 
 
-def _get_from_env_or_settings(django_settings: dict, key: str, default: Any) -> Any:
+def _get_dj_cinch_settings() -> dict[str, Any]:
     """
-    Get a setting from (in precedence order) the environment or the `COLTRANE` dictionary
-    in settings. Normal `get_config_settings()` method does not work because it requires
-    the Django settings to be configured.
+    Gets the default settings for `dj-cinch`. Minifies files if the libraries for it are installed.
     """
 
-    val = default
+    dj_cinch_settings: dict[str, Any] = {"ENABLED": True}
 
-    if setting_value := django_settings.get("COLTRANE", {}).get(key):
-        val = setting_value
+    if is_minify_installed():
+        dj_cinch_settings["BACKENDS"] = {
+            "css": {
+                "FILTERS": [
+                    "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                    "dj_cinch.filters.minify.CssFilter",
+                ]
+            },
+            "js": {"FILTERS": ["dj_cinch.filters.minify.JsFilter"]},
+        }
 
-    if environment_value := getenv(f"COLTRANE_{key}"):
-        val = environment_value
+    if _get_current_command() == "compress":
+        dj_cinch_settings["OFFLINE"] = True
 
-    return val
+    return dj_cinch_settings
 
 
 def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str, Any]:
@@ -230,14 +212,18 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
     # Assume that `argv[1] == "build"` means that the `build`
     # management command is currently being run
     is_build_management_command = _get_current_command() == "build"
+    is_collectstatic_management_command = _get_current_command() == "collectstatic"
 
     debug = django_settings.get("DEBUG", getenv("DEBUG", "True") == "True")
     time_zone = django_settings.get("TIME_ZONE", getenv("TIME_ZONE", "UTC"))
 
     config = get_config(base_dir)
 
-    # Add base directory for static files, the overriden static templatetag will handle the rest
-    staticfiles_dirs = [base_dir]
+    staticfiles_dirs = []
+
+    if not is_build_management_command and not is_collectstatic_management_command:
+        # Add base directory for static files, the overriden static templatetag will handle the rest
+        staticfiles_dirs = [base_dir]
 
     middleware = deepcopy(DEFAULT_MIDDLEWARE)
     installed_apps = deepcopy(DEFAULT_INSTALLED_APPS)
@@ -248,12 +234,19 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         if is_unicorn_module_available():
             installed_apps.append("unicorn")
 
+        if config.has_custom_sites:
+            for site in config.sites:
+                site_unicorn_module = site.folder + ".unicorn"
+
+                if is_module_available(site_unicorn_module):
+                    installed_apps.append(site_unicorn_module)
+
     if is_whitenoise_installed():
         middleware.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
         installed_apps.insert(0, "whitenoise.runserver_nostatic")
 
-    if is_django_compressor_installed():
-        installed_apps.append("compressor")
+    if is_dj_cinch_installed():
+        installed_apps.append("dj_cinch")
 
     if debug and not is_build_management_command:
         # Add settings required for django-browser-reload when appropriate
@@ -261,14 +254,10 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         installed_apps.append("django_browser_reload")
 
         # Add content to "staticfiles" so django-browser-reload can monitor it
-        content_directory = _get_from_env_or_settings(
-            django_settings, "CONTENT_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["CONTENT_DIRECTORY"]
-        )
+        content_directory = config.coltrane.content_directory
 
         # Add data to "staticfiles" so django-browser-reload can monitor it
-        data_directory = _get_from_env_or_settings(
-            django_settings, "DATA_DIRECTORY", DEFAULT_COLTRANE_SETTINGS["DATA_DIRECTORY"]
-        )
+        data_directory = config.coltrane.data_directory
 
         # Add content and data to staticfiles for each site so that they can be monitored by django-browser-reload
         for site in config.sites:
@@ -295,6 +284,7 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
         "TEMPLATES": templates,
         "INTERNAL_IPS": _get_from_env("INTERNAL_IPS"),
         "ALLOWED_HOSTS": _get_from_env("ALLOWED_HOSTS"),
+        "CSRF_TRUSTED_ORIGINS": _get_from_env("CSRF_TRUSTED_ORIGINS"),
         "STATIC_ROOT": base_dir / "output" / "static",
         "STATIC_URL": "static/",
         "STATICFILES_DIRS": staticfiles_dirs,
@@ -312,45 +302,49 @@ def _merge_settings(base_dir: Path, django_settings: dict[str, Any]) -> dict[str
                 "level": "ERROR",
             },
         },
-        "COLTRANE": DEFAULT_COLTRANE_SETTINGS,
+        "COLTRANE": {},
         # Hard-coding `SETTINGS_MODULE` even though it kind of doesn't make sense, but
         # is needed for rendering a nice 500 page on local when debugging
         "SETTINGS_MODULE": "coltrane",
     }
 
-    # Check for `COLTRANE` settings in env variables or passed into app.initialize()
-    for setting_name in DEFAULT_COLTRANE_SETTINGS.keys():
-        default_settings = _set_coltrane_setting(default_settings, django_settings, setting_name)
-
     if is_whitenoise_installed():
         default_settings["WHITENOISE_MANIFEST_STRICT"] = False
-        default_settings["STATICFILES_STORAGE"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        default_settings["STORAGES"] = {
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        }
 
-    if is_django_compressor_installed():
-        default_settings["COMPRESS_ENABLED"] = True
+    default_settings["STATICFILES_FINDERS"] = (
+        "django.contrib.staticfiles.finders.FileSystemFinder",
+        "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+        "coltrane.finders.ColtraneSiteFinder",
+    )
+
+    if is_dj_cinch_installed():
+        default_settings["DJ_CINCH"] = _get_dj_cinch_settings()
 
         default_settings["STATICFILES_FINDERS"] = (
-            "django.contrib.staticfiles.finders.FileSystemFinder",
-            "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-            "compressor.finders.CompressorFinder",
+            *default_settings["STATICFILES_FINDERS"],
+            "dj_cinch.finders.CompressorFinder",
         )
 
-        default_settings["TEMPLATES"][0]["OPTIONS"]["builtins"].append("compressor.templatetags.compress")
-
-        if _get_current_command() == "compress":
-            default_settings["COMPRESS_OFFLINE"] = True
+        for template_settings in default_settings["TEMPLATES"]:
+            template_settings["OPTIONS"]["builtins"].append("dj_cinch.templatetags.compress")
 
     # Make sure BASE_DIR is a `Path` if it got passed in
     if "BASE_DIR" in django_settings and isinstance(django_settings["BASE_DIR"], str):
         django_settings["BASE_DIR"] = Path(django_settings["BASE_DIR"])
 
     # Override STATIC_ROOT if the output directory is manually set
-    try:
-        django_settings["STATIC_ROOT"] = Path(django_settings["COLTRANE"]["OUTPUT"]["DIRECTORY"]) / "static"
-    except KeyError:
-        pass
+    with suppress(KeyError):
+        django_settings["STATIC_ROOT"] = (
+            Path(django_settings["COLTRANE"]["OUTPUT"]["DIRECTORY"]) / "static"
+        )
 
-    django_settings = dict_merge(default_settings, django_settings, destination_overrides_source=True)
+    django_settings = dict_merge(
+        default_settings, django_settings, destination_overrides_source=True
+    )
     logger.debug(f"Merged settings: {django_settings}")
 
     return django_settings
@@ -364,7 +358,8 @@ def _configure_settings(django_settings: dict[str, Any]) -> None:
     settings.configure(**django_settings)
 
 
-def _load_environment_variables(django_settings: dict[str, Any]) -> None:
+def _load_environment_variables(base_dir: Path, django_settings: dict[str, Any]) -> None:
+    load_dotenv(base_dir / ".env")
     load_dotenv(".env")
 
     if "ENV" not in django_settings:
@@ -378,10 +373,10 @@ def initialize(**django_settings) -> WSGIHandler:
     Initializes the Django static site.
     """
 
-    base_dir = _get_base_dir(django_settings.get("BASE_DIR"))
-    _load_environment_variables(django_settings=django_settings)
+    _check_coltrane_settings(django_settings)
 
-    # coltrane_sites = django_settings.get("COLTRANE_SITES", {})
+    base_dir = _get_base_dir(django_settings.get("BASE_DIR"))
+    _load_environment_variables(base_dir=base_dir, django_settings=django_settings)
 
     django_settings = _merge_settings(base_dir, django_settings)
     _configure_settings(django_settings)
@@ -397,23 +392,11 @@ def run() -> None:
     """
 
     if _get_current_command() == "compress":
-        try:
-            from compressor.exceptions import OfflineGenerationError
-        except ImportError:
-            logger.error("django-compressor is not installed.")
+        if is_dj_cinch_installed():
+            from coltrane.compress import compress
+
+            print(compress(sys.argv))  # noqa: T201 - the output of a command
         else:
-            try:
-                stdout = StringIO()
-
-                with redirect_stdout(stdout):
-                    execute_from_command_line()
-
-                compress_stdout = stdout.getvalue().replace("Compressing... done\n", "")
-                print(compress_stdout)  # noqa: T201
-            except OfflineGenerationError as e:
-                if "No 'compress' template tags found in templates." in e.args[0]:
-                    logger.error("No compress blocks found.")
-                else:
-                    raise
+            logger.error("dj-cinch is not installed.")
     else:
         execute_from_command_line()

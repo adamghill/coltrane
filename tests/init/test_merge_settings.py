@@ -1,6 +1,6 @@
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import Mock, patch
 
 from coltrane import _merge_settings
 from tests.init.test_initialize import (  # type: ignore
@@ -10,7 +10,7 @@ from tests.init.test_initialize import (  # type: ignore
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 def test_merge_settings_no_extras_with_args():
@@ -27,7 +27,7 @@ def test_merge_settings_no_extras_with_args():
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=True))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 def test_merge_settings_with_whitenoise():
@@ -36,7 +36,12 @@ def test_merge_settings_with_whitenoise():
     expected.update(
         {
             "WHITENOISE_MANIFEST_STRICT": False,
-            "STATICFILES_STORAGE": ANY,
+            "STORAGES": {
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {
+                    "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+                },
+            },
         }
     )
 
@@ -52,7 +57,7 @@ def test_merge_settings_with_whitenoise():
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=True))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 def test_merge_settings_with_django_unicorn():
@@ -64,7 +69,7 @@ def test_merge_settings_with_django_unicorn():
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=True))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=True))
 def test_merge_settings_with_django_unicorn_and_unicorn():
@@ -76,7 +81,7 @@ def test_merge_settings_with_django_unicorn_and_unicorn():
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=False))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 def test_merge_settings_no_django_unicorn():
@@ -88,63 +93,36 @@ def test_merge_settings_no_django_unicorn():
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=True))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=True))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
-def test_merge_settings_with_django_compressor():
+def test_merge_settings_with_dj_cinch():
     actual = _merge_settings(Path("."), {})
 
-    assert "compressor" in actual["INSTALLED_APPS"]
+    assert "dj_cinch" in actual["INSTALLED_APPS"]
+    assert actual["DJ_CINCH"]["ENABLED"] is True
+    assert "OFFLINE" not in actual["DJ_CINCH"]
+    assert "dj_cinch.filters.minify.JsFilter" in actual["DJ_CINCH"]["BACKENDS"]["js"]["FILTERS"]
+    assert "dj_cinch.finders.CompressorFinder" in actual["STATICFILES_FINDERS"]
+    assert "dj_cinch.templatetags.compress" in actual["TEMPLATES"][0]["OPTIONS"]["builtins"]
 
-    assert "COMPRESS_ENABLED" in actual
-    assert actual["COMPRESS_ENABLED"]
 
-    assert "STATICFILES_FINDERS" in actual
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=True))
+def test_merge_settings_with_dj_cinch_filters():
+    filters = ["example.Filter"]
+    actual = _merge_settings(Path("."), {"DJ_CINCH": {"BACKENDS": {"css": {"FILTERS": filters}}}})
 
-    assert "compressor.finders.CompressorFinder" in actual["STATICFILES_FINDERS"]
-    assert "compressor.templatetags.compress" in actual["TEMPLATES"][0]["OPTIONS"]["builtins"]
+    assert actual["DJ_CINCH"]["ENABLED"] is True
+    assert actual["DJ_CINCH"]["BACKENDS"]["css"]["FILTERS"] == filters
+    assert "dj_cinch.filters.minify.JsFilter" in actual["DJ_CINCH"]["BACKENDS"]["js"]["FILTERS"]
 
 
 @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-@patch("coltrane.is_django_compressor_installed", Mock(return_value=True))
+@patch("coltrane.is_dj_cinch_installed", Mock(return_value=True))
 @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
 @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
 @patch("sys.argv", ["app.py", "compress"])
-def test_merge_settings_with_django_compressor_compress_offline():
+def test_merge_settings_with_dj_cinch_offline():
     actual = _merge_settings(Path("."), {})
 
-    assert "COMPRESS_OFFLINE" in actual
-    assert actual["COMPRESS_OFFLINE"] is True
-
-
-# @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-# @patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
-# @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
-# @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
-# @patch("coltrane.is_dj_angles_installed", Mock(return_value=True))
-# def test_merge_settings_with_dj_angles():
-#     actual = _merge_settings(Path("."), {})
-#     assert actual["TEMPLATES"]
-#     template = actual["TEMPLATES"][0]
-
-#     assert "APP_DIRS" not in template
-
-#     assert template["OPTIONS"]["loaders"]
-#     assert template["OPTIONS"]["loaders"][0] == "dj_angles.template_loader.Loader"
-
-
-# @patch("coltrane.is_whitenoise_installed", Mock(return_value=False))
-# @patch("coltrane.is_django_compressor_installed", Mock(return_value=False))
-# @patch("coltrane.is_django_unicorn_installed", Mock(return_value=False))
-# @patch("coltrane.is_unicorn_module_available", Mock(return_value=False))
-# @patch("coltrane.is_dj_angles_installed", Mock(return_value=False))
-# def test_merge_settings_no_dj_angles():
-#     actual = _merge_settings(Path("."), {})
-#     assert actual["TEMPLATES"]
-#     template = actual["TEMPLATES"][0]
-
-#     assert "APP_DIRS" in template
-#     assert template["APP_DIRS"] is True
-
-#     if "loaders" in template["OPTIONS"]:
-#         assert "dj_angles.template_loader.Loader" not in template["OPTIONS"]["loaders"]
+    assert actual["DJ_CINCH"]["OFFLINE"] is True

@@ -18,7 +18,7 @@ hosts = [
 ]
 
 [[redirects]]
-from_url = "/test-1" 
+from_url = "/test-1"
 to_url = "/"
 permanent = false
 

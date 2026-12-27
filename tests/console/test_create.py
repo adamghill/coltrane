@@ -24,12 +24,19 @@ def test_create(tmp_path):
             app_file = path_temp_dir / "app.py"
             assert app_file.exists()
 
-            expected_app_py = (FILES_PATH / "app.py").read_text().replace("__coltrane_version__", version("coltrane"))
+            expected_app_py = (
+                (FILES_PATH / "app.py")
+                .read_text()
+                .replace("__coltrane_version__", version("coltrane"))
+            )
             assert app_file.read_text() == expected_app_py
 
             env_file = path_temp_dir / ".env"
             assert env_file.exists()
-            assert env_file.read_text() == (FILES_PATH / "env").read_text() + "SECRET_KEY=this-is-a-test"
+            assert (
+                env_file.read_text()
+                == (FILES_PATH / "env").read_text() + "SECRET_KEY=this-is-a-test"
+            )
 
             content_dir = path_temp_dir / "content"
             assert content_dir.exists()
@@ -49,6 +56,7 @@ def test_create(tmp_path):
 - Create pyproject.toml
 - Create README.md
 - Create site/.env
+- Create site/coltrane.toml
 - Create site/.watchmanconfig
 - Create site/app.py
 - Set site/app.py as executable

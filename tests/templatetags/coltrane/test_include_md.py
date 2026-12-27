@@ -9,7 +9,6 @@ from coltrane.config.settings import get_config
 
 def test_include_md(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -32,14 +31,13 @@ def test_include_md(client, settings, tmp_path: Path):
 
     assert (
         """<h1 id="index">index</h1>
-<p><h1 id="partial">partial</h1>"""
+<h1 id="partial">partial</h1>"""
         in actual
     )
 
 
 def test_include_md_loop(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -63,20 +61,17 @@ def test_include_md_loop(client, settings, tmp_path: Path):
     actual = response.content.decode()
     assert (
         """<h1 id="index">index</h1>
-<p>
-<h1 id="partial">partial</h1>
-
 
 <h1 id="partial">partial</h1>
 
-</p>"""
+
+<h1 id="partial">partial</h1>"""
         in actual
     )
 
 
 def test_include_md_metadata_in_template(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -108,9 +103,8 @@ variable: this-is-a-string-in-the-template
     actual = response.content.decode()
     assert (
         """<h1 id="index">index</h1>
-<p><h2 id="partial">partial</h2>
-<p>this-is-a-string-in-the-template</p>
-</p>"""
+<h2 id="partial">partial</h2>
+<p>this-is-a-string-in-the-template</p>"""
         in actual
     )
 
@@ -149,16 +143,14 @@ request: this-is-a-string-in-the-partial
 
     assert (
         """<h1 id="index">index</h1>
-<p><h2 id="partial">partial</h2>
-<p>this-is-a-string-in-the-partial</p>
-</p>"""
+<h2 id="partial">partial</h2>
+<p>this-is-a-string-in-the-partial</p>"""
         in actual
     )
 
 
 def test_include_md_no_template(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 

@@ -28,12 +28,12 @@
 `coltrane` has some additional functionality that will be enabled if extra packages are installed.
 
 ```{tab} uv
-1. Add any extras between square brackets in the `coltrane` dependency in `pyproject.toml`, e.g. `coltrane[deploy,json5,compressor] < 1`
+1. Add any extras between square brackets in the `coltrane` dependency in `pyproject.toml`, e.g. `coltrane[deploy,json5,cinch] < 1`
 1. `uv pip install -r pyproject.toml`
 ```
 
 ```{tab} pip
-1. `pip install "coltrane[deploy,json5,compressor] < 1"`
+1. `pip install "coltrane[deploy,json5,cinch] < 1"`
 ```
 
 ###  json5
@@ -44,15 +44,15 @@ Adds support for using [JSON5](https://json5.org) for [data](data.md) files. Thi
 coltrane[json5]
 ```
 
-### `django-compressor`
+### `cinch`
 
-Adds support for using [`django-compressor`](https://django-compressor.readthedocs.io/) in templates.
+Adds support for using [`dj-cinch`](https://github.com/adamghill/dj-cinch) to combine and minify CSS and JavaScript in templates.
 
 ```
-coltrane[compressor]
+coltrane[cinch]
 ```
 
-Use the `compress` templatetag like normal (no need to `load` it in the template).
+Use the `compress` templatetag like normal (no need to `load` it in the template). Use the `DJ_CINCH` setting in `initialize()` to change the [`dj-cinch` settings](https://github.com/adamghill/dj-cinch/blob/main/docs/settings.md).
 
 ```html
 <head>

@@ -20,7 +20,9 @@ MARKDOWN_EXTENSION_LENGTH = 3
 
 def _add_data_from_path(data, data_directory, path):
     if path.is_file():
-        directory_without_base_and_file_name = (str(path)).replace(str(data_directory), "").replace(path.name, "")
+        directory_without_base_and_file_name = (
+            (str(path)).replace(str(data_directory), "").replace(path.name, "")
+        )
 
         # TODO: Check that .json5/.json is an extension first
         file_name = path.name.replace(".json5", "").replace(".json", "")
@@ -47,8 +49,8 @@ def _add_data_from_path(data, data_directory, path):
 
             # For each part of the path between BASE_DIR/data and the JSON file,
             # add a new level (i.e. key) in the data dictionary; for example:
-            # base_dir/data/some/new/test/here.json with {"one": "two"} ==
-            # {"some": {"new": {"test": {"here": {"one": "two"}}}}}
+            # base_dir/data/some/new/test/here.json with {"one": "two"} becomes
+            # `{"some": {"new": {"test": {"here": {"one": "two"}}}}}`
             for key in reversed(directory_without_base_and_file_name.split("/")):
                 if key:
                     new_data = {key: new_data}
@@ -66,7 +68,7 @@ def get_data(site: Site) -> dict:
     cache_key = ""
 
     if data_cache.is_enabled:
-        cache_key = f"{data_cache.cache_key_namespace}data"
+        cache_key = f"{data_cache.cache_key_namespace}{site.folder}:data"
         data = data_cache.cache.get(cache_key, {})
 
         if data:
@@ -102,6 +104,10 @@ def get_content_paths(
         directory = directory / slug
 
     if not directory.exists():
+        if not slug:
+            # A site with only templates might not have a content directory
+            return
+
         raise FileNotFoundError(f"Directory does not exist: {directory}")
 
     paths = directory.rglob("*.md")
@@ -119,7 +125,7 @@ class ContentItem:
     html: str
 
 
-def get_content_items(site: Site | None = None, skip_draft: bool = True) -> Iterable[ContentItem]:  # noqa: FBT001, FBT002
+def get_content_items(site: Site | None = None, skip_draft: bool = True) -> Iterable[ContentItem]:
     from coltrane.renderer import MarkdownRenderer
 
     paths = get_content_paths(site=site)
@@ -137,10 +143,11 @@ def get_content_items(site: Site | None = None, skip_draft: bool = True) -> Iter
         path_str = str(path)
         relative_url = path_str[content_directory_path_length:-MARKDOWN_EXTENSION_LENGTH]
 
-        if relative_url.endswith("/index"):
-            relative_url = relative_url[:-6]
+        relative_url = relative_url.removesuffix("/index")
 
-        content_item = ContentItem(path=path, metadata=metadata, html=html, relative_url=relative_url)
+        content_item = ContentItem(
+            path=path, metadata=metadata, html=html, relative_url=relative_url
+        )
         _items.append(content_item)
 
     return _items

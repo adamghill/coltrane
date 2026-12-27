@@ -1,15 +1,17 @@
 from django import template
 from django.core.handlers.wsgi import WSGIRequest
 from django.http import Http404
-from django.template.base import Node, Template, TextNode, Variable, token_kwargs
+from django.template.base import Node, SafeString
 from django.template.exceptions import TemplateSyntaxError
-from django.template.loader_tags import BLOCK_CONTEXT_KEY, BlockContext, BlockNode, construct_relative_path
+from django.template.loader_tags import construct_relative_path
 from django.templatetags.static import StaticNode
-from django.utils.safestring import SafeString, mark_safe
+from django.utils.safestring import mark_safe
 
 from coltrane.config.settings import get_config
+from coltrane.exceptions import MissingSiteError
 from coltrane.renderer import MarkdownRenderer
 from coltrane.retriever import get_content_directory, get_content_paths
+from coltrane.template_engines import find_site
 
 register = template.Library()
 
@@ -36,8 +38,7 @@ def _is_content_slug_in_string(content_slug: str, slugs: str | None) -> bool:
     for slug in split_slugs:
         slug_to_check = slug.strip()
 
-        if slug_to_check.startswith("/"):
-            slug_to_check = slug_to_check[1:]
+        slug_to_check = slug_to_check.removeprefix("/")
 
         if slug_to_check == content_slug:
             return True
@@ -104,20 +105,19 @@ def directory_contents(
     return contents
 
 
-@register.filter()
+@register.filter(name="parent")
 def parent(path: str | WSGIRequest = "") -> str:
     """
     Gets the the directory above `path`.
     """
 
-    if isinstance(path, WSGIRequest) or hasattr(path, "path"):
+    if not isinstance(path, str):
         # Handle if a `request` is passed in
         path = path.path
 
     path = path.strip()
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     if path == "":
         raise NoParentError()
@@ -146,15 +146,12 @@ class IncludeMarkdownNode(Node):
 
         template_name = self.template.resolve(context)
 
-        # If the current request is for a custom site, target that site's template folder
-        if request := context.get("request"):
-            template_name = get_config().get_site(request).get_template_name(template_name, verify=False)
-
         cache = context.render_context.dicts[0].setdefault(self, {})
+        engine = context.template.engine
         template = cache.get(template_name)
 
         if template is None:
-            template = context.template.engine.select_template((template_name,))
+            template = engine.select_template((template_name,))
             cache[template_name] = template
 
         (html, metadata) = MarkdownRenderer.instance().render_markdown_path(template.origin.name)
@@ -164,7 +161,7 @@ class IncludeMarkdownNode(Node):
                 if key not in metadata:
                     metadata[key] = value
 
-        return MarkdownRenderer.instance().render_html_with_django(html, metadata)
+        return MarkdownRenderer.instance().render_html_with_django(html, metadata, engine=engine)
 
 
 @register.tag("include_md")
@@ -180,7 +177,7 @@ def do_include_md(parser, token):
 
     bits = token.split_contents()
 
-    if len(bits) < 2:  # noqa: PLR2004
+    if len(bits) < 2:
         raise TemplateSyntaxError(
             f"{bits[0]!r} tag takes at least one argument: the name of the template to be included."
         )
@@ -192,131 +189,16 @@ def do_include_md(parser, token):
     )
 
 
-class IncludeNode(Node):
-    context_key = "__include_context"
-
-    def __init__(self, template, *args, extra_context=None, isolated_context=False, **kwargs):
-        self.template = template
-        self.extra_context = extra_context or {}
-        self.isolated_context = isolated_context
-        super().__init__(*args, **kwargs)
-
-    def __repr__(self):
-        return f"<{self.__class__.__qualname__}: template={self.template!r}>"
-
-    def render(self, context):
-        """
-        Render the specified template and context. Cache the template object
-        in render_context to avoid reparsing and loading when used in a for
-        loop.
-        """
-
-        template = self.template.resolve(context)
-
-        if isinstance(template, str) or isinstance(template, SafeString):
-            if request := context.get("request"):
-                template = get_config().get_site(request).get_template_name(template)
-
-        # Does this quack like a Template?
-        if not callable(getattr(template, "render", None)):
-            # If not, try the cache and select_template().
-            template_name = template or ()
-
-            if isinstance(template_name, str):
-                template_name = (
-                    construct_relative_path(
-                        self.origin.template_name,
-                        template_name,
-                    ),
-                )
-            else:
-                template_name = tuple(template_name)
-
-            cache = context.render_context.dicts[0].setdefault(self, {})
-            template = cache.get(template_name)
-
-            if template is None:
-                template = context.template.engine.select_template(template_name)
-                cache[template_name] = template
-
-        # Use the base.Template of a backends.django.Template.
-        elif hasattr(template, "template"):
-            template = template.template
-
-        values = {name: var.resolve(context) for name, var in self.extra_context.items()}
-
-        if self.isolated_context:
-            return template.render(context.new(values))
-
-        with context.push(**values):
-            return template.render(context)
-
-
-@register.tag("include")
-def do_include(parser, token):
+@register.filter(name="to_html", is_safe=True)
+def to_html(text: str) -> str:
     """
-    Load a template and render it with the current context. You can pass
-    additional context using keyword arguments.
-
-    Example:
-        {% include "foo/some_include" %}
-        {% include "foo/some_include" with bar="BAZZ!" baz="BING!" %}
-
-    Use the `only` argument to exclude the current context when rendering
-    the included template::
-
-        {% include "foo/some_include" only %}
-        {% include "foo/some_include" with bar="1" only %}
-    """
-
-    bits = token.split_contents()
-
-    if len(bits) < 2:  # noqa: PLR2004
-        raise TemplateSyntaxError(
-            f"{bits[0]!r} tag takes at least one argument: the name of the template to be included."
-        )
-
-    options = {}
-    remaining_bits = bits[2:]
-
-    while remaining_bits:
-        option = remaining_bits.pop(0)
-
-        if option in options:
-            raise TemplateSyntaxError(f"The {option!r} option was specified more than once.")
-        if option == "with":
-            value = token_kwargs(remaining_bits, parser, support_legacy=False)
-
-            if not value:
-                raise TemplateSyntaxError(f'"with" in {bits[0]!r} tag needs at least one keyword argument.')
-        elif option == "only":
-            value = True
-        else:
-            raise TemplateSyntaxError(f"Unknown argument for {bits[0]!r} tag: {option!r}.")
-
-        options[option] = value
-
-    isolated_context = options.get("only", False)
-    namemap = options.get("with", {})
-    bits[1] = construct_relative_path(parser.origin.template_name, bits[1])
-
-    return IncludeNode(
-        parser.compile_filter(bits[1]),
-        extra_context=namemap,
-        isolated_context=isolated_context,
-    )
-
-
-@register.filter(takes_context=True)
-def to_html(context: dict, text: str) -> str:
-    """
-    Converts markdown to HTML.
+    Convert markdown to HTML.
     """
 
     (html, metadata) = MarkdownRenderer.instance().render_markdown_text(text)
-    rendered_html = MarkdownRenderer.instance().render_html_with_django(html, metadata, request=context["request"])
+    rendered_html = MarkdownRenderer.instance().render_html_with_django(html, metadata)
 
-    return mark_safe(rendered_html)  # noqa: S308
+    return mark_safe(rendered_html)  # noqa: S308 - from the site's own Markdown
 
 
 @register.simple_tag
@@ -339,8 +221,7 @@ def last_path(context: dict) -> str:
     request = context["request"]
     path = request.path_info.strip()
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     return path.split("/")[-1:][0]
 
@@ -355,11 +236,9 @@ def paths(context: dict) -> list[str]:
     request = context["request"]
     path = request.path_info.strip()
 
-    if path.startswith("/"):
-        path = path[1:]
+    path = path.removeprefix("/")
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     _paths = path.split("/")
 
@@ -369,7 +248,7 @@ def paths(context: dict) -> list[str]:
     return _paths
 
 
-class ColtraneStaticNode(StaticNode):
+class SiteStaticNode(StaticNode):
     """Used for the custom static templatetag which knows how to deal with per-site static directory. Using
     the typical Django static template tag would require having nested directories in every static directory
     to prevent different sites from using the incorrect file.
@@ -386,150 +265,38 @@ class ColtraneStaticNode(StaticNode):
     def url(self, context):
         path = self.path.resolve(context)
 
-        if "request" in context:
-            request = context["request"]
+        site = find_site(context.get("request"), engine=context.template.engine)
 
-            coltrane = get_config()
-            site = coltrane.get_site(request)
+        if site is None:
+            raise MissingSiteError(
+                f"`site_static` cannot find the site for '{path}'. Add `request` to the template's context."
+            )
 
-            path = f"static/{path}"
+        path = f"static/{path}"
 
-            if site.is_custom:
-                path = f"{site.folder}/{path}"
+        if site.is_custom:
+            path = f"{site.folder}/{path}"
 
         return self.handle_simple(path)
 
 
-@register.tag("static")
-def do_static(parser, token):
+@register.tag("site_static")
+def do_site_static(parser, token):
     """
-    Coltrane's override for the regular Django static templatetag.
+    Coltrane's static templatetag.
 
     Join the given path with the STATIC_URL setting.
 
     Usage::
 
-        {% static path [as varname] %}
+        {% site_static path [as varname] %}
 
     Examples::
 
-        {% static "myapp/css/base.css" %}
-        {% static variable_with_path %}
-        {% static "myapp/css/base.css" as admin_base_css %}
-        {% static variable_with_path as varname %}
+        {% site_static "myapp/css/base.css" %}
+        {% site_static variable_with_path %}
+        {% site_static "myapp/css/base.css" as admin_base_css %}
+        {% site_static variable_with_path as varname %}
     """
 
-    return ColtraneStaticNode.handle_token(parser, token)
-
-
-class ExtendsNode(Node):
-    must_be_first = True
-    context_key = "extends_context"
-
-    def __init__(self, nodelist, parent_name, template_dirs=None):
-        self.nodelist = nodelist
-        self.parent_name = parent_name
-        self.template_dirs = template_dirs
-        self.blocks = {n.name: n for n in nodelist.get_nodes_by_type(BlockNode)}
-
-    def __repr__(self):
-        return f"<{self.__class__.__name__}: extends {self.parent_name.token}>"
-
-    def find_template(self, template_name, context):
-        """
-        This is a wrapper around engine.find_template(). A history is kept in
-        the render_context attribute between successive extends calls and
-        passed as the skip argument. This enables extends to work recursively
-        without extending the same template twice.
-        """
-
-        history = context.render_context.setdefault(
-            self.context_key,
-            [self.origin],
-        )
-        template, origin = context.template.engine.find_template(
-            template_name,
-            skip=history,
-        )
-        history.append(origin)
-
-        return template
-
-    def get_parent(self, context):
-        parent = self.parent_name.resolve(context)
-
-        if not parent:
-            error_msg = f"Invalid template name in 'extends' tag: {parent!r}."
-
-            if self.parent_name.filters or isinstance(self.parent_name.var, Variable):
-                error_msg = f"{error_msg} Got this from the '{self.parent_name.token}' variable."
-
-            raise TemplateSyntaxError(error_msg)
-
-        if isinstance(parent, Template):
-            # parent is a django.template.Template
-            return parent
-
-        if isinstance(getattr(parent, "template", None), Template):
-            # parent is a django.template.backends.django.Template
-            return parent.template
-
-        # If the current request is for a custom site, target that site's template folder
-        if request := context.get("request"):
-            parent = get_config().get_site(request).get_template_name(parent, verify=False)
-
-        return self.find_template(parent, context)
-
-    def render(self, context):
-        compiled_parent = self.get_parent(context)
-
-        if BLOCK_CONTEXT_KEY not in context.render_context:
-            context.render_context[BLOCK_CONTEXT_KEY] = BlockContext()
-
-        block_context = context.render_context[BLOCK_CONTEXT_KEY]
-
-        # Add the block nodes from this node to the block context
-        block_context.add_blocks(self.blocks)
-
-        # If this block's parent doesn't have an extends node it is the root,
-        # and its block nodes also need to be added to the block context.
-        for node in compiled_parent.nodelist:
-            # The ExtendsNode has to be the first non-text node.
-            if not isinstance(node, TextNode):
-                if not isinstance(node, ExtendsNode):
-                    blocks = {n.name: n for n in compiled_parent.nodelist.get_nodes_by_type(BlockNode)}
-                    block_context.add_blocks(blocks)
-
-                break
-
-        # Call Template._render explicitly so the parser context stays
-        # the same.
-        with context.render_context.push_state(compiled_parent, isolated_context=False):
-            return compiled_parent._render(context)
-
-
-@register.tag("extends")
-def do_extends(parser, token):
-    """
-    Signal that this template extends a parent template.
-
-    This tag may be used in two ways: ``{% extends "base" %}`` (with quotes)
-    uses the literal value "base" as the name of the parent template to extend,
-    or ``{% extends variable %}`` uses the value of ``variable`` as either the
-    name of the parent template to extend (if it evaluates to a string) or as
-    the parent template itself (if it evaluates to a Template object).
-    """
-
-    bits = token.split_contents()
-
-    if len(bits) != 2:  # noqa: PLR2004
-        raise TemplateSyntaxError(f"'{bits[0]}' takes one argument")
-
-    bits[1] = construct_relative_path(parser.origin.template_name, bits[1])
-    parent_name = parser.compile_filter(bits[1])
-    nodelist = parser.parse()
-
-    if nodelist.get_nodes_by_type(ExtendsNode):
-        raise TemplateSyntaxError(f"'{bits[0]}' cannot appear more than once in the same template")
-
-    return ExtendsNode(nodelist, parent_name)
+    return SiteStaticNode.handle_token(parser, token)

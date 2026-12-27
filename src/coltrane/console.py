@@ -30,7 +30,7 @@ def _run_management_command(command_name, *args):
     if not file_path.exists():
         raise Exception("app.py could not be found.")
 
-    run_process([file_path, command_name, *list(args)])  # noqa: S603, PLW1510
+    run_process([file_path, command_name, *list(args)])  # noqa: S603, PLW1510 - runs the site's own app.py, which prints its own errors
 
 
 def _copy_file(file_name, *, in_app_dir=False) -> Path:
@@ -67,7 +67,7 @@ class AliasedCommands(ClickAliasedGroup, RichCommand):
 
 
 @click.group(cls=AliasedCommands, help="Runs commands for coltrane.")
-@click.version_option()
+@click.version_option(package_name="coltrane")
 def cli():
     pass
 
@@ -105,6 +105,9 @@ def create(force):
         # Add randomly generated secret key
         with env_file.open("a") as f:
             f.write(f"SECRET_KEY={get_random_secret_key()}")
+
+        click.secho(f"- Create {APP_DIR}/coltrane.toml")
+        _copy_file("coltrane.toml", in_app_dir=True)
 
         click.secho(f"- Create {APP_DIR}/.watchmanconfig")
         _copy_file(".watchmanconfig", in_app_dir=True)

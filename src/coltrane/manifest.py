@@ -3,10 +3,9 @@ from dataclasses import dataclass
 from hashlib import md5 as md5_hash
 from pathlib import Path
 
-from django.template.loader import render_to_string
-
 from coltrane.config.paths import get_output_directory, get_staticfiles_json
 from coltrane.renderer import MarkdownRenderer, StaticRequest
+from coltrane.template_engines import get_template_engine
 
 
 @dataclass
@@ -106,8 +105,7 @@ class ManifestItem:
     def url_slug(self):
         url_slug = f"/{self.slug}"
 
-        if url_slug.endswith("/index"):
-            url_slug = url_slug[:-6]
+        url_slug = url_slug.removesuffix("/index")
 
         return url_slug
 
@@ -120,7 +118,7 @@ class ManifestItem:
         request = StaticRequest(path=self.url_slug)
 
         (template, context) = MarkdownRenderer.instance().render_markdown(self.slug, request)
-        rendered_html = render_to_string(template, context)
+        rendered_html = get_template_engine(request).get_template(template).render(context)
 
         return rendered_html
 
@@ -132,7 +130,7 @@ class ManifestItem:
 
         name = ManifestItem.get_name(path)
         mtime = path.stat().st_mtime
-        md5 = md5_hash(path.read_bytes()).hexdigest()  # noqa: S324
+        md5 = md5_hash(path.read_bytes()).hexdigest()  # noqa: S324 - finds changed files, not for security
 
         return ManifestItem(name=name, mtime=mtime, md5=md5)
 
@@ -192,10 +190,12 @@ class ManifestItems:
 
         initial_data = json.loads(manifest_file.read_bytes())
 
-        for key in initial_data.keys():
+        for key in initial_data:
             values = initial_data[key]
 
-            self._data[key] = ManifestItem(name=key, mtime=values.get("mtime"), md5=values.get("md5"))
+            self._data[key] = ManifestItem(
+                name=key, mtime=values.get("mtime"), md5=values.get("md5")
+            )
 
     def __iter__(self):
         return iter(self._data.values())
@@ -224,7 +224,7 @@ class Manifest:
 
         if staticfiles_manifest.exists():
             if staticfiles_manifest_item := self.get(staticfiles_manifest):
-                staticfiles_manifest_md5 = md5_hash(  # noqa: S324
+                staticfiles_manifest_md5 = md5_hash(  # noqa: S324 - finds changed files, not for security
                     staticfiles_manifest.read_bytes()
                 ).hexdigest()
 

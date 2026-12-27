@@ -4,7 +4,23 @@ Template tags are the way for Django templates to use Python code. Django has a 
 
 ## Humanize template tags
 
-`django.contrib.humanize` [includes a useful template tags](https://docs.djangoproject.com/en/stable/ref/contrib/humanize/) to format numbers and dates in human-friendly ways. Normally it needs to be enabled and loaded in templates manually, but `coltrane` enables it by default so it is available to use in markdown content files automatically.
+`django.contrib.humanize` [includes a useful template tags](https://docs.djangoproject.com/en/stable/ref/contrib/humanize/) to format numbers and dates in human-friendly ways. `coltrane` enables it by default so it is available to use in markdown content files.
+
+## Site template tags
+
+Django's `include` and `extends` [find templates for the current site](custom-sites.md#templates). Static files need a template tag.
+
+### `site_static`
+
+Reference a static file from the current site.
+
+**Reference a static file from the current site**
+
+```markdown
+{% site_static "myapp/css/base.css" %}
+```
+
+It raises an error if it cannot find the site, e.g. for a shared template without a request.
 
 ## Coltrane template tags
 
