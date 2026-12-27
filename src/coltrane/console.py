@@ -30,7 +30,7 @@ def _run_management_command(command_name, *args):
     if not file_path.exists():
         raise Exception("app.py could not be found.")
 
-    run_process([file_path, command_name, *list(args)])  # noqa: S603, PLW1510
+    run_process([file_path, command_name, *list(args)])  # noqa: S603, PLW1510 - runs the site's own app.py, which prints its own errors
 
 
 def _copy_file(file_name, *, in_app_dir=False) -> Path:
@@ -67,7 +67,7 @@ class AliasedCommands(ClickAliasedGroup, RichCommand):
 
 
 @click.group(cls=AliasedCommands, help="Runs commands for coltrane.")
-@click.version_option()
+@click.version_option(package_name="coltrane")
 def cli():
     pass
 

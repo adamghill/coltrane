@@ -77,7 +77,9 @@ def test_empty_env_is_ignored(monkeypatch, write_toml):
     assert get_setting("SITE_URL") == "https://toml.example.com"
 
 
-@pytest.mark.parametrize("cache_class, name", [(ViewCache, "view_cache"), (DataCache, "data_cache")])
+@pytest.mark.parametrize(
+    "cache_class, name", [(ViewCache, "view_cache"), (DataCache, "data_cache")]
+)
 def test_cache(write_toml, cache_class, name):
     write_toml(f"{name} = {{ seconds = 15 }}")
 
@@ -112,7 +114,7 @@ initialize(SECRET_KEY="test")
 from coltrane.config.settings import get_data_json_5, get_title
 print(get_title(), get_data_json_5())
 """
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, check=False
     )
 

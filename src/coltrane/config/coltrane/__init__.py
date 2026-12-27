@@ -1,5 +1,4 @@
 import logging
-from enum import Enum
 from os import environ
 from pathlib import Path
 
@@ -65,7 +64,7 @@ class Site(Base):
 
     @property
     def is_custom(self):
-        return self.config.has_custom_sites and self.folder != ""
+        return self.folder != ""
 
     @property
     def engine_name(self) -> str:
@@ -75,15 +74,8 @@ class Site(Base):
 
 
 class Config(Base):
-    class SiteType(Enum):
-        BASE = 1
-        SITES = 2
-
     base_dir: Path = msgspec.field(default_factory=lambda: Path("."))
     """The base directory for the project."""
-
-    site_type: SiteType = SiteType.BASE
-    """Whether the project uses a `sites` structure or not."""
 
     is_debug: bool = False
     """Whether the project is in debug mode."""
@@ -96,20 +88,10 @@ class Config(Base):
     sites: list[Site] = msgspec.field(default_factory=lambda: [Site(folder="", hosts=["*"])])
 
     @property
-    def config_file_path(self):
-        return self._config_file_path
-
-    @config_file_path.setter
-    def config_file_path(self, value):
-        self._config_file_path = value
-
-        # TODO: Handle this a little more elegantly
-        if str(self._config_file_path).startswith("sites/") or "/sites/" in str(self._config_file_path):
-            self.site_type = Config.SiteType.SITES
-
-    @property
     def has_custom_sites(self) -> bool:
-        return self.site_type == Config.SiteType.SITES
+        """Whether any site has its own folder. The location of the project does not matter."""
+
+        return any(site.folder != "" for site in self.sites)
 
     def get_site(self, request: HttpRequest) -> Site:
         request_host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host")
@@ -149,7 +131,9 @@ class Config(Base):
                 continue
 
             if name not in ENV_SETTINGS:
-                logger.warning(f"{env_name} is ignored. Set `{name}` in coltrane.toml or Django settings instead.")
+                logger.warning(
+                    f"{env_name} is ignored. Set `{name}` in coltrane.toml or Django settings instead."
+                )
                 continue
 
             if name == "is_secure":
@@ -163,9 +147,6 @@ class Config(Base):
 
         for site in self.sites:
             site.config = self
-
-            if site.folder != "":
-                self.site_type = Config.SiteType.SITES
 
         self.toml_keys = set()
         self.update_from_env()

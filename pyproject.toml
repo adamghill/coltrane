@@ -3,11 +3,11 @@ name = "coltrane"
 authors = [
   {name = "Adam Hill", email = "adam@adamghill.com"}
 ]
-version = "1.0.0rc1"
+version = "1.0.1rc1"
 description = "A minimal app framework for content sites 🎵"
 readme = "README.md"
-license = {file = "LICENSE"}
-requires-python = ">=3.11,<4.0"
+license = { text = "MIT" }
+requires-python = ">=3.11"
 keywords = [
   "django",
   "python",
@@ -20,6 +20,14 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Framework :: Django",
+  "Framework :: Django :: 5.2",
+  "Framework :: Django :: 6.0",
+  "Framework :: Django :: 6.1",
+  "Operating System :: OS Independent",
 ]
 dependencies = [
   "Django >= 5.2",
@@ -40,9 +48,9 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/adamghill/coltrane"
 Documentation = "https://github.com/adamghill/coltrane"
-Repository = "https://github.com/adamghill/coltrane.git"
-Issues = "https://github.com/adamghill/coltrane/discussions"
-Changelog = "https://github.com/adamghill/coltrane/blob/master/CHANGELOG.md"
+Source = "https://github.com/adamghill/coltrane"
+Issues = "https://github.com/adamghill/coltrane/issues"
+Changelog = "https://github.com/adamghill/coltrane/blob/main/CHANGELOG.md"
 
 [project.scripts]
 coltrane = "coltrane.console:cli"
@@ -67,15 +75,16 @@ unicorn = [
 
 [dependency-groups]
 dev = [
-  "coverage[toml] >= 7",
-  "pytest-cov >= 4",
+  "ruff",
+  "ty",
+  "nox",
   "pytest >= 7",
-  "pytest-django >= 4",
+  "pytest-cov >= 4",
+  "pytest-django >= 4.9",
   "pytest-pretty >= 1",
-  "django-stubs >= 5",
-  "types-toml > 0",
-  "types-dateparser > 1",
-  "django-stubs[compatible-mypy]>=5.0.4",
+  "tzdata",
+  # The optional dependencies, which the tests use
+  "coltrane[deploy,cinch,json5,angles,unicorn]",
 ]
 docs = [
   "Sphinx > 7",
@@ -88,72 +97,6 @@ docs = [
   "attrs > 0",
   "sphinx-inline-tabs > 0"
 ]
-
-[tool.ruff]
-src = ["src"]
-exclude = []
-target-version = "py311"
-line-length = 120
-lint.select = [
-  "A",
-  "ARG",
-  "B",
-  "C",
-  "DTZ",
-  "E",
-  "EM",
-  "F",
-  "FBT",
-  "I",
-  "ICN",
-  "ISC",
-  "N",
-  "PLC",
-  "PLE",
-  "PLR",
-  "PLW",
-  "Q",
-  "RUF",
-  "S",
-  "T",
-  "TID",
-  "UP",
-  "W",
-  "YTT",
-]
-lint.ignore = [
-  # Allow non-abstract empty methods in abstract base classes
-  "B027",
-  # Allow boolean positional values in function calls, like `dict.get(... True)`
-  "FBT003",
-  # Ignore checks for possible passwords
-  "S105", "S106", "S107",
-  # Ignore complexity
-  "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915",
-  # Ignore unused variables
-  "F841",
-   # Ignore exception strings
-  "EM101", "EM102",
-  # Allow imports inside functions/classes (used for optional dependencies)
-  "PLC0415",
-]
-lint.unfixable = [
-  # Don't touch unused imports
-  "F401",
-]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
-[tool.ruff.lint.isort]
-known-first-party = ["coltrane"]
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
-
-[tool.ruff.lint.per-file-ignores]
-# Tests can use magic values, assertions, and relative imports
-"tests/**/*" = ["PLR2004", "S101", "TID252", "ARG001"]
 
 [tool.pytest.ini_options]
 addopts = "--quiet --failed-first --reuse-db --nomigrations -p no:warnings -m 'not slow'"
@@ -174,23 +117,56 @@ skip_covered = true
 skip_empty = true
 sort = "cover"
 
-[tool.mypy]
-python_version = "3.11"
-warn_return_any = true
-warn_unused_configs = true
-exclude = ["venv", ".venv", "tests", "migrations"]
-ignore_missing_imports = true
+[tool.ruff]
+src = ["src", "."]
+line-length = 100
 
-[[tool.uv.index]]
-name = "pypi"
-url = "https://pypi.org/simple/"
-publish-url = "https://upload.pypi.org/legacy/"
+[tool.ruff.lint]
+# The shared rule set (django-lib-conventions). Keep it the same in every library.
+select = [
+    "E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "FURB", "PERF", "RUF",
+    "A",    # shadowing builtins
+    "BLE",  # `except Exception` needs `# noqa: BLE001 - <why>`
+    "ERA",  # commented-out code
+    "PT",   # pytest
+    "S",    # security: review each hit, `# noqa: Sxxx - <why>` if intended
+    "T20",  # print()
+    "PLE", "PLW", "PLR5501",
+]
+ignore = [
+    "E501",     # the formatter decides line length
+    "PLW0603",  # install state and kill switches are module globals on purpose
+    "RUF005",   # `a + [b]` vs `[*a, b]`: style only
+    "RUF012",   # Django declares class-level lists and dicts (Meta, settings-like classes)
+    "PT006",    # parametrize names as a string: style only
+    "PT018",    # one assert per condition: style only
+    "S101",     # assert
+    "PLW0108",  # `lambda: f(x).g()` -> `f(x).g` would run f(x) early
+    "FURB157",  # Decimal("1") vs Decimal(1): string forms keep Decimal("1") / Decimal("1.0") side by side
+]
 
-[[tool.uv.index]]
-name = "testpypi"
-url = "https://test.pypi.org/simple/"
-publish-url = "https://test.pypi.org/legacy/"
+[tool.ruff.lint.per-file-ignores]
+# PT019: the names it flags are mocks from `@patch`, not fixtures
+"tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001", "PT019"]
+"conftest.py" = ["S106"]
+
+[tool.ty.src]
+# Package code only: tests lean on Django's dynamic attributes, which ty can't see.
+include = ["src"]
+
+[tool.ty.environment]
+python = ".venv"
+
+[tool.django-lib-conventions.skip]
+LICENSE = "the copyright starts in 2022"
+bench = "there are no benchmarks: it makes no claim about speed"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/coltrane"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "conftest.py", "CHANGELOG.md"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"

@@ -1,0 +1,34 @@
+name: release
+
+# Push a tag X.Y.Z whose version matches pyproject.toml and that has a `## X.Y.Z` section in
+# CHANGELOG.md (`just release X.Y.Z` makes both). Publishes with PyPI trusted publishing:
+# configure the "pypi" environment and this workflow as a trusted publisher on PyPI. The GitHub
+# release's notes are that CHANGELOG.md section.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Check the tag matches the version
+        run: |
+          version=$(uvx --from toml-cli toml get --toml-path pyproject.toml project.version)
+          test "$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != $version"; exit 1; }
+      - name: Take the release notes from CHANGELOG.md
+        run: |
+          awk -v h="## $GITHUB_REF_NAME" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no notes for $GITHUB_REF_NAME"; exit 1; }
+      - run: uv build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" dist/* --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

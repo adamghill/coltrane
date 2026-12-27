@@ -137,13 +137,13 @@ config: Config | None = None
 
 
 def reset_config_cache():
-    global config  # noqa: PLW0603
+    global config
 
     config = None
 
 
 def get_config(base_dir: Path | None = None) -> Config:
-    global config  # noqa: PLW0603
+    global config
 
     if config is not None:
         return config
@@ -177,7 +177,6 @@ def get_config(base_dir: Path | None = None) -> Config:
                 config.toml_keys = set(msgspec.toml.decode(data).get("coltrane", {}))
                 config.base_dir = base_dir
                 config.config_file_name = config_file_name
-                config.config_file_path = path
                 break
             except msgspec.ValidationError as e:
                 raise ColtraneConfigParseError(str(e)) from e

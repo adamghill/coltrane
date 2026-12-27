@@ -9,7 +9,6 @@ from coltrane.config.settings import get_config
 
 def test_include_md(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -39,7 +38,6 @@ def test_include_md(client, settings, tmp_path: Path):
 
 def test_include_md_loop(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -74,7 +72,6 @@ def test_include_md_loop(client, settings, tmp_path: Path):
 
 def test_include_md_metadata_in_template(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 
@@ -154,7 +151,6 @@ request: this-is-a-string-in-the-partial
 
 def test_include_md_no_template(client, settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
-    # settings.TEMPLATES = deepcopy(_get_default_template_settings(tmp_path))
     coltrane = get_config(base_dir=tmp_path)
     settings.TEMPLATES = deepcopy(coltrane.get_templates_settings())
 

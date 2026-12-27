@@ -34,32 +34,6 @@ more stuff here
 </ul>
 """,
     ),
-    # Not sure how this should function
-    #     (
-    #         """
-    # ## second header
-    # ## another second header
-    # ### third header
-    # # first header
-    # more stuff here
-    # """,
-    #         """
-    # <ul>
-    #   <li>
-    #     <a href="#second-header">second header</a>
-    #   </li>
-    #   <li>
-    #     <a href="#another-second-header">another second header</a>
-    #     <ul>
-    #       <li><a href="#third-header">third header</a></li>
-    #     </ul>
-    #   </li>
-    #   <li>
-    #     <a href="#first-header">first header</a>
-    #   </li>
-    # </ul>
-    # """,
-    #     ),
     (
         """
 # `code` header
@@ -271,15 +245,12 @@ more stuff here
 
 
 def eq(actual, expected):
-    # actual = HTML(actual).prettify()
-    # expected = HTML(expected).prettify()
-
     expected = expected.replace("\n", "").replace("  ", "")
 
-    print("actual:")  # noqa: T201
-    print(actual)  # noqa: T201
-    print("expected:")  # noqa: T201
-    print(expected)  # noqa: T201
+    print("actual:")
+    print(actual)
+    print("expected:")
+    print(expected)
 
     assert actual == expected
 

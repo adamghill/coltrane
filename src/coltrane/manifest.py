@@ -105,8 +105,7 @@ class ManifestItem:
     def url_slug(self):
         url_slug = f"/{self.slug}"
 
-        if url_slug.endswith("/index"):
-            url_slug = url_slug[:-6]
+        url_slug = url_slug.removesuffix("/index")
 
         return url_slug
 
@@ -131,7 +130,7 @@ class ManifestItem:
 
         name = ManifestItem.get_name(path)
         mtime = path.stat().st_mtime
-        md5 = md5_hash(path.read_bytes()).hexdigest()  # noqa: S324
+        md5 = md5_hash(path.read_bytes()).hexdigest()  # noqa: S324 - finds changed files, not for security
 
         return ManifestItem(name=name, mtime=mtime, md5=md5)
 
@@ -191,10 +190,12 @@ class ManifestItems:
 
         initial_data = json.loads(manifest_file.read_bytes())
 
-        for key in initial_data.keys():
+        for key in initial_data:
             values = initial_data[key]
 
-            self._data[key] = ManifestItem(name=key, mtime=values.get("mtime"), md5=values.get("md5"))
+            self._data[key] = ManifestItem(
+                name=key, mtime=values.get("mtime"), md5=values.get("md5")
+            )
 
     def __iter__(self):
         return iter(self._data.values())
@@ -223,7 +224,7 @@ class Manifest:
 
         if staticfiles_manifest.exists():
             if staticfiles_manifest_item := self.get(staticfiles_manifest):
-                staticfiles_manifest_md5 = md5_hash(  # noqa: S324
+                staticfiles_manifest_md5 = md5_hash(  # noqa: S324 - finds changed files, not for security
                     staticfiles_manifest.read_bytes()
                 ).hexdigest()
 

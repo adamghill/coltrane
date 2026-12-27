@@ -98,7 +98,9 @@ def test_handle_update(settings, tmp_path, build_command):
     create_markdown_file(tmp_path)
 
     # Fake a previous run with the invalid metadata
-    (tmp_path / "output.json").write_text(json.dumps({"test-1.md": {"mtime": -1, "md5": "not-a-hash"}}))
+    (tmp_path / "output.json").write_text(
+        json.dumps({"test-1.md": {"mtime": -1, "md5": "not-a-hash"}})
+    )
 
     build_command.handle(force=False)
 
@@ -119,7 +121,7 @@ def test_handle_skip_because_mtime(settings, tmp_path, build_command):
     (tmp_path / "output.json").write_text("{}")
 
     # Fake a previous run with the correct md5
-    md5_hash = md5(markdown_file.read_bytes()).hexdigest()  # noqa: S324
+    md5_hash = md5(markdown_file.read_bytes()).hexdigest()
     (tmp_path / "output.json").write_text(json.dumps({"test-1.md": {"mtime": -1, "md5": md5_hash}}))
 
     build_command.handle(force=False)
@@ -142,7 +144,9 @@ def test_handle_skip_because_md5(settings, tmp_path, build_command):
 
     # Fake a previous run with the correct mtime
     mtime = markdown_file.stat().st_mtime
-    (tmp_path / "output.json").write_text(json.dumps({"test-1.md": {"mtime": mtime, "md5": "not-a-hash"}}))
+    (tmp_path / "output.json").write_text(
+        json.dumps({"test-1.md": {"mtime": mtime, "md5": "not-a-hash"}})
+    )
 
     build_command.handle(force=False)
 
@@ -232,7 +236,10 @@ def test_handle_template_error_formatted(settings, tmp_path, build_command):
         build_command.handle()
 
     assert len(build_command.errors) == 1
-    assert "'sadf' does not exist in template context. Available top level variables:" in build_command.errors[0]
+    assert (
+        "'sadf' does not exist in template context. Available top level variables:"
+        in build_command.errors[0]
+    )
 
 
 @pytest.mark.slow

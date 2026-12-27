@@ -56,4 +56,3 @@ Publish date: {{ publish_date|naturalday }}
 
 <p>Publish date: Feb. 26, 2022</p>
 ```
-

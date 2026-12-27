@@ -17,7 +17,7 @@ to_url = "/new-url"
 permanent = false
 
 [[redirects]]
-from_url = "/another-url" 
+from_url = "/another-url"
 to_url = "/new-url"
 permanent = true
 ```

@@ -37,11 +37,9 @@ def _normalize_slug(slug: str) -> str:
     if slug is None:
         slug = ""
 
-    if slug.endswith("/"):
-        slug = slug[:-1]
+    slug = slug.removesuffix("/")
 
-    if slug.startswith("/"):
-        slug = slug[1:]
+    slug = slug.removeprefix("/")
 
     return slug
 
@@ -137,7 +135,9 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
             potential_slugs.extend([slug, slug_with_index])
             logger.debug(f"potential_slugs: {potential_slugs}")
 
-            (template, context) = _render_markdown_for_potential_slugs(potential_slugs=potential_slugs, request=request)
+            (template, context) = _render_markdown_for_potential_slugs(
+                potential_slugs=potential_slugs, request=request
+            )
     except FileNotFoundError:
         potential_templates = [f"{slug}.html", f"{slug_with_index}.html"]
 
@@ -207,7 +207,7 @@ def file(request, file_name: str) -> FileResponse:
     return FileResponse(file)
 
 
-def healthcheck(request) -> JsonResponse:  # noqa: ARG001
+def healthcheck(request) -> JsonResponse:
     """Serves a JSON response if the site is up and running."""
 
     return JsonResponse({"status": "ok"})

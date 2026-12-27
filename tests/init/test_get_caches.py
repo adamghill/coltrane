@@ -44,14 +44,14 @@ def test_get_caches_env_dummy(env, caches_settings):
 def test_get_caches_env_invalid(env, caches_settings):
     environ["CACHE"] = "invalid-cache-name"
 
-    with pytest.raises(Exception) as e:
+    with pytest.raises(Exception, match="Unknown cache backend") as e:
         _get_caches(caches_settings)
 
     assert e.exconly() == "Exception: Unknown cache backend: 'invalid-cache-name'"
 
 
 class TestMemory:
-    def test_get_caches(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches(self, env, caches_settings):
         environ["CACHE"] = "memory"
 
         expected = {
@@ -64,7 +64,7 @@ class TestMemory:
 
         assert expected == actual
 
-    def test_get_caches_location(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches_location(self, env, caches_settings):
         environ["CACHE"] = "memory"
         environ["CACHE_LOCATION"] = "frosty-snowflake"
 
@@ -80,7 +80,7 @@ class TestMemory:
 
 
 class TestFilesystem:
-    def test_get_caches(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches(self, env, caches_settings):
         environ["CACHE"] = "filesystem"
         environ["CACHE_LOCATION"] = "/root/tmp/var"
 
@@ -94,17 +94,17 @@ class TestFilesystem:
 
         assert expected == actual
 
-    def test_get_caches_missing_location(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches_missing_location(self, env, caches_settings):
         environ["CACHE"] = "filesystem"
 
-        with pytest.raises(Exception) as e:
+        with pytest.raises(Exception, match="Missing CACHE_LOCATION") as e:
             _get_caches(caches_settings)
 
         assert e.exconly() == "Exception: Missing CACHE_LOCATION: 'filesystem'"
 
 
 class TestMemcache:
-    def test_get_caches(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches(self, env, caches_settings):
         environ["CACHE"] = "memcache"
         environ["CACHE_LOCATION"] = "127.0.0.1"
 
@@ -118,17 +118,17 @@ class TestMemcache:
 
         assert expected == actual
 
-    def test_get_caches_missing_location(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches_missing_location(self, env, caches_settings):
         environ["CACHE"] = "memcache"
 
-        with pytest.raises(Exception) as e:
+        with pytest.raises(Exception, match="Missing CACHE_LOCATION") as e:
             _get_caches(caches_settings)
 
         assert e.exconly() == "Exception: Missing CACHE_LOCATION: 'memcache'"
 
 
 class TestRedis:
-    def test_get_caches(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches(self, env, caches_settings):
         environ["CACHE"] = "redis"
         environ["CACHE_LOCATION"] = "127.0.0.1"
 
@@ -142,10 +142,10 @@ class TestRedis:
 
         assert expected == actual
 
-    def test_get_caches_missing_location(self, env, caches_settings):  # noqa: ARG002
+    def test_get_caches_missing_location(self, env, caches_settings):
         environ["CACHE"] = "redis"
 
-        with pytest.raises(Exception) as e:
+        with pytest.raises(Exception, match="Missing CACHE_LOCATION") as e:
             _get_caches(caches_settings)
 
         assert e.exconly() == "Exception: Missing CACHE_LOCATION: 'redis'"

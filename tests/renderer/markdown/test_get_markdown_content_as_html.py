@@ -13,7 +13,9 @@ def markdown_renderer():
     return MarkdownRenderer()
 
 
-def test_get_markdown_content_as_html_with_frontmatter(markdown_renderer, settings, tmp_path: Path, default_site: Site):
+def test_get_markdown_content_as_html_with_frontmatter(
+    markdown_renderer, settings, tmp_path: Path, default_site: Site
+):
     settings.BASE_DIR = tmp_path
 
     (tmp_path / "content").mkdir()

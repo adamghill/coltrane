@@ -16,5 +16,5 @@ class ContentSitemap(Sitemap):
     def items(self):
         return get_content_items(site=self.site)
 
-    def location(self, content_item: ContentItem) -> str:
-        return content_item.relative_url
+    def location(self, item: ContentItem) -> str:
+        return item.relative_url

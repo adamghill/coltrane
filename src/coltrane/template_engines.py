@@ -8,7 +8,7 @@ the name of an engine and Django tries every engine in order. While a request is
 that only the engine for the current site answers.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
@@ -24,7 +24,7 @@ _current_site: ContextVar["Site | None"] = ContextVar("coltrane_current_site", d
 
 
 @contextmanager
-def use_site(site: "Site") -> Iterator[None]:
+def use_site(site: "Site") -> Generator[None]:
     """Set the current site."""
 
     token = _current_site.set(site)
@@ -46,7 +46,11 @@ def find_site(request: HttpRequest | None = None, engine: Engine | None = None) 
     if site := _current_site.get():
         return site
 
-    engine_names = [backend.name for backend in engines.all() if engine and getattr(backend, "engine", None) is engine]
+    engine_names = [
+        backend.name
+        for backend in engines.all()
+        if engine and getattr(backend, "engine", None) is engine
+    ]
 
     return next((site for site in get_config().sites if site.engine_name in engine_names), None)
 

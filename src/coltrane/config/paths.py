@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from contextlib import suppress
 from os import getcwd
 from pathlib import Path
 
@@ -15,12 +16,7 @@ def get_base_directory(site: Site | None = None) -> Path:
     Get base directory from settings or return the default of the current directory.
     """
 
-    base_dir = None
-
-    if hasattr(settings, "BASE_DIR"):
-        base_dir = Path(settings.BASE_DIR)
-    else:
-        base_dir = Path(getcwd())
+    base_dir = Path(settings.BASE_DIR) if hasattr(settings, "BASE_DIR") else Path(getcwd())
 
     if site and site.is_custom:
         base_dir /= site.folder
@@ -83,10 +79,8 @@ def get_output_directory_name() -> str:
 
     output_directory_name = "output"
 
-    try:
+    with suppress(AttributeError, KeyError):
         output_directory_name = settings.COLTRANE["OUTPUT"]["PATH"]
-    except (AttributeError, KeyError):
-        pass
 
     return output_directory_name
 

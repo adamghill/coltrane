@@ -13,7 +13,7 @@ def env():
     # Runs the test
     try:
         yield
-    except:  # noqa: E722, S110
+    except:  # noqa: E722
         pass
     finally:
         # Set the environment back to the original

@@ -45,9 +45,6 @@ def reset_settings(settings):
     settings.COLTRANE = get_coltrane_settings()
     reset_config_cache()
 
-    # Run test
-    yield
-
 
 class Sites:
     def __init__(self, config):
@@ -65,7 +62,11 @@ def two_sites(settings, tmp_path):
     base_dir = tmp_path / "project"
     toml = "".join(f'[[sites]]\nfolder = "{site}"\nhosts = ["{site}.com"]\n' for site in ["a", "b"])
 
-    files = {"coltrane.toml": toml, "templates/_shared.html": "[shared]", "templates/_part.html": "[shared part]"}
+    files = {
+        "coltrane.toml": toml,
+        "templates/_shared.html": "[shared]",
+        "templates/_part.html": "[shared part]",
+    }
 
     for site in ["a", "b"]:
         files |= {
