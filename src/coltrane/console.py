@@ -67,7 +67,7 @@ class AliasedCommands(ClickAliasedGroup, RichCommand):
 
 
 @click.group(cls=AliasedCommands, help="Runs commands for coltrane.")
-@click.version_option()
+@click.version_option(package_name="coltrane")
 def cli():
     pass
 
