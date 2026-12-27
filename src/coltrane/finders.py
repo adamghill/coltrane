@@ -29,17 +29,18 @@ class ColtraneSiteFinder(BaseFinder):
 
         config = get_config()
 
-        if config.site_type == config.SiteType.SITES:
-            for site in config.sites:
-                folder = settings.BASE_DIR / site.folder / "static"
-                prefix = f"{site.folder}/static"
+        for site in config.sites:
+            folder = settings.BASE_DIR / site.folder / "static"
 
-                self.locations.append((prefix, folder))
+            # The folder is empty for a standalone site without custom sites
+            prefix = f"{site.folder}/static" if site.folder else "static"
 
-                filesystem_storage = FileSystemStorage(location=folder)
-                filesystem_storage.prefix = prefix
+            self.locations.append((prefix, folder))
 
-                self.storages[folder] = filesystem_storage
+            filesystem_storage = FileSystemStorage(location=folder)
+            filesystem_storage.prefix = prefix
+
+            self.storages[folder] = filesystem_storage
 
         logger.debug(f"ColtraneSiteFinder initialized with locations: {self.locations}")
 

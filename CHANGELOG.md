@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix `record` and `collectstatic` not copying the `static` directory of a standalone site.
+- Fix `record` raising an error for static files when the path to a standalone site includes a `sites` directory.
+
 ## 1.0.0rc1
 
 - Remove support for `redirects.json` file. Redirects are now configured in `coltrane.toml`.
