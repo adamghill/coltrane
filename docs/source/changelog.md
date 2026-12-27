@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix `record` and `collectstatic` not copying the `static` directory of a standalone site.
+- Fix a standalone site being treated as multiple sites when the path to it includes a `sites` directory.
 - Fix `record` raising an error for static files when the path to a standalone site includes a `sites` directory.
 
 ## 1.0.0rc1
