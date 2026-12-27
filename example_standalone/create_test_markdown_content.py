@@ -52,7 +52,7 @@ Request: {{ request }}
 
 Debug: {{ debug }}
 
-![music]({% static 'images/music-note.svg' %})
+![music]({% site_static 'images/music-note.svg' %})
 
 """
     )

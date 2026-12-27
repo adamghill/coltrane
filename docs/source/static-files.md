@@ -4,32 +4,34 @@
 
 ## Referring to static assets
 
-Instead of hardcoding the URL path to static assets, the `static` template tag should be used in either `markdown` or HTML templates.
+Instead of hardcoding the URL path to static assets, use the [`site_static` template tag](template-tags.md#site_static) in either `markdown` or HTML templates. The path is relative to the site's `static` directory.
 
 ```{note}
-Using the `static` template tag might feel unnecessary for simpler sites, but it will automatically use hashed file names that `whitenoise` provides for efficient serving and caching of static files.
+Django's `static` template tag does not look in the site's `static` directory. Use it for static files from installed apps, or when `coltrane` is inside an existing Django project.
 ```
 
 **`content/index.md`**
 
 ```markdown
-![music note]({% static 'images/music-note.svg' %})
+![music note]({% site_static 'images/music-note.svg' %})
 ```
 
 **Generated `index.html`**
 
 ```html
-<img src="/static/images/music-note.abcd123.svg" />
+<img src="/static/static/images/music-note.svg" />
 ```
 
 **`templates/custom/custom-template.html`**
 
 ```html
-<link src="{% static 'css/styles.css' %}" />
+<link rel="stylesheet" href="{% site_static 'css/styles.css' %}" />
 ```
 
 **Generated HTML**
 
 ```html
-<link src="/static/css/styles.wxyz789.css" />
+<link rel="stylesheet" href="/static/static/css/styles.css" />
 ```
+
+With [custom sites](custom-sites.md), the URL includes the site's folder, e.g. `/static/site-1/static/css/styles.css`.
