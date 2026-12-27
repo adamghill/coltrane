@@ -56,38 +56,6 @@ If the request url is https://localhost:8000/ and there are these files:
 </ul>
 ```
 
-### `directory_contents`
-
-A list of the content at a particular directory.
-
-**List markdown files based on the request path**
-
-If the request url is https://localhost:8000/ and there are these files:
-
-- content/test1.md
-- content/test2.md
-
-```markdown
-# Contents
-
-{% directory_contents as directory_contents %}
-
-{% for content in directory_contents %}
-
-- {{ content.slug }}
-
-{% endfor %}
-```
-
-```html
-<h1 id="contents">Contents</h1>
-
-<ul>
-  <li>test1</li>
-  <li>test2</li>
-</ul>
-```
-
 **List markdown files based on a particular directory**
 
 If the request url is https://localhost:8000/ and there are these files:
