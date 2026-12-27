@@ -10,6 +10,8 @@ Instead of hardcoding the URL path to static assets, use the [`site_static` temp
 Django's `static` template tag does not look in the site's `static` directory. Use it for static files from installed apps, or when `coltrane` is inside an existing Django project.
 ```
 
+The hash in the file names below lets browsers cache static files for a long time. It is added by [`whitenoise`](deployment.md#whitenoise), which the `deploy` extra installs.
+
 **`content/index.md`**
 
 ```markdown
@@ -19,7 +21,7 @@ Django's `static` template tag does not look in the site's `static` directory. U
 **Generated `index.html`**
 
 ```html
-<img src="/static/static/images/music-note.svg" />
+<img src="/static/static/images/music-note.abcd1234.svg" />
 ```
 
 **`templates/custom/custom-template.html`**
@@ -31,7 +33,7 @@ Django's `static` template tag does not look in the site's `static` directory. U
 **Generated HTML**
 
 ```html
-<link rel="stylesheet" href="/static/static/css/styles.css" />
+<link rel="stylesheet" href="/static/static/css/styles.wxyz6789.css" />
 ```
 
-With [custom sites](custom-sites.md), the URL includes the site's folder, e.g. `/static/site-1/static/css/styles.css`.
+With [custom sites](custom-sites.md), the URL includes the site's folder, e.g. `/static/site-1/static/css/styles.wxyz6789.css`.
