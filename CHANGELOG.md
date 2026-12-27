@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.0
+
 - The first stable release of 1.x is 1.1.0. It includes everything in 1.0.0rc1 and 1.0.1rc1 below, with breaking changes: see [how to migrate](https://github.com/adamghill/coltrane/blob/main/docs/source/migrating.md). There is no stable 1.0.0 because projects made with `coltrane create` have `coltrane <= 1`, so they would have been upgraded to it automatically.
 - Fix `coltrane --version` showing the version of `rich-click`.
 - Fix `build --output` when a template has a `compress` block. It raised an error, or put the compressed files in the default output directory.

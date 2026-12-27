@@ -3,7 +3,7 @@ name = "coltrane"
 authors = [
   {name = "Adam Hill", email = "adam@adamghill.com"}
 ]
-version = "1.0.1rc1"
+version = "1.1.0"
 description = "A minimal app framework for content sites 🎵"
 readme = "README.md"
 license = { text = "MIT" }
