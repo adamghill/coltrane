@@ -1,7 +1,7 @@
-import codecs
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import frontmatter
 from dj_md import convert_markdown
@@ -9,7 +9,7 @@ from django.conf import settings
 from django.http import HttpRequest
 from django.template import Engine
 from django.template.context import make_context
-from django.utils.html import mark_safe  # type: ignore
+from django.utils.html import mark_safe
 from django.utils.timezone import now
 
 from coltrane.config.coltrane import Site
@@ -84,7 +84,7 @@ class MarkdownRenderer:
         Renders the markdown file located at path.
         """
 
-        with codecs.open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
 
             return self.render_markdown_text(text)
@@ -105,7 +105,11 @@ class MarkdownRenderer:
         return (content, metadata)
 
     def render_html_with_django(
-        self, html: str, context: dict, request: HttpRequest = None, engine: Engine | None = None
+        self,
+        html: str,
+        context: dict,
+        request: HttpRequest | None = None,
+        engine: Engine | None = None,
     ) -> str:
         """
         Takes the rendered HTML from the markdown and use Django to fill in any template
@@ -151,7 +155,7 @@ class MarkdownRenderer:
             raise AssertionError("Missing site")
 
         (html, metadata) = self.get_html_and_markdown(slug, site)
-        context = {"debug": settings.DEBUG, "coltrane": get_template_settings()}
+        context: dict[str, Any] = {"debug": settings.DEBUG, "coltrane": get_template_settings()}
 
         # Start with any metadata from the markdown frontmatter
         context.update(metadata)

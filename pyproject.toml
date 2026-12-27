@@ -164,6 +164,9 @@ bench = "there are no benchmarks: it makes no claim about speed"
 [tool.hatch.build.targets.wheel]
 packages = ["src/coltrane"]
 
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "conftest.py", "CHANGELOG.md"]
+
 [build-system]
 requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"

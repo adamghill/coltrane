@@ -33,7 +33,7 @@ __all__ = [
 ]
 
 
-DEFAULT_CACHES_SETTINGS = {
+DEFAULT_CACHES_SETTINGS: dict[str, Any] = {
     "default": {
         "BACKEND": "django.core.cache.backends.dummy.DummyCache",
     }

@@ -46,17 +46,17 @@ def dict_merge(
     return source
 
 
-def convert_to_datetime(obj: str | int | datetime | date) -> datetime:
+def convert_to_datetime(obj: str | int | datetime | date) -> datetime | None:
     """Convert different objects that could be a datetime into a datetime."""
 
-    dt: datetime
+    dt: datetime | None
 
     if isinstance(obj, datetime):
         dt = obj
     elif isinstance(obj, date):
         dt = datetime.combine(obj, datetime.min.time())
     elif isinstance(obj, str):
-        dt = dateparser.parse(obj)  # type: ignore
+        dt = dateparser.parse(obj)
     elif isinstance(obj, int):
         dt = datetime.fromtimestamp(obj)
     else:
