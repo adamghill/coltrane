@@ -4,6 +4,7 @@
 
 - Fix `record` and `collectstatic` not copying the `static` directory of a standalone site.
 - Fix `record` raising an error for static files when the path to a standalone site includes a `sites` directory.
+- The first stable release of 1.0 will be 1.0.1. 1.0.0 is skipped because projects made with `coltrane create` have `coltrane <= 1`, so they would have been upgraded to it automatically.
 
 ## 1.0.0rc1
 

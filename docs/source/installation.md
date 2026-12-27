@@ -9,14 +9,14 @@
 1. `pipx install uv` to install `uv` globally
 1. `mkdir new-site && cd new-site` to create a new folder
 1. `uv venv` to create a Python virtual environment in `.venv`
-1. `uv pip install "coltrane < 1"` to install `coltrane` into the Python virtual environment
+1. `uv pip install "coltrane >= 1.0.0rc1, < 2"` to install `coltrane` into the Python virtual environment
 ```
 
 ```{tab} pip
 1. `mkdir new-site && cd new-site` to create a new folder
 1. `python3 -m venv .venv` to create a Python virtual environment in `.venv`
 1. `source .venv/bin/activate` to activate the Python virtual environment
-1. `pip install "coltrane < 1"` to install `coltrane` into the Python virtual environment
+1. `pip install "coltrane >= 1.0.0rc1, < 2"` to install `coltrane` into the Python virtual environment
 ```
 
 ```{tip}
@@ -28,12 +28,12 @@
 `coltrane` has some additional functionality that will be enabled if extra packages are installed.
 
 ```{tab} uv
-1. Add any extras between square brackets in the `coltrane` dependency in `pyproject.toml`, e.g. `coltrane[deploy,json5,cinch] < 1`
+1. Add any extras between square brackets in the `coltrane` dependency in `pyproject.toml`, e.g. `coltrane[deploy,json5,cinch] >= 1.0.0rc1, < 2`
 1. `uv pip install -r pyproject.toml`
 ```
 
 ```{tab} pip
-1. `pip install "coltrane[deploy,json5,cinch] < 1"`
+1. `pip install "coltrane[deploy,json5,cinch] >= 1.0.0rc1, < 2"`
 ```
 
 ###  json5
