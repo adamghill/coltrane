@@ -10,7 +10,7 @@ Change the `coltrane` dependency in `pyproject.toml`. Projects made with `coltra
 
 ```toml
 dependencies = [
-    "coltrane >= 1.0.0rc1, < 2",
+    "coltrane >= 1.0.0, < 2",
 ]
 ```
 
