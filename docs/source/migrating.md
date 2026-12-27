@@ -1,6 +1,6 @@
-# Migrating to 1.0
+# Migrating to 1.1
 
-`coltrane` 1.0 renders `markdown` with [`dj-md`](https://github.com/adamghill/dj-md) instead of `mistune`. It is much faster and follows GitHub's `markdown`, but some syntax and HTML is different.
+`coltrane` 1.1 renders `markdown` with [`dj-md`](https://github.com/adamghill/dj-md) instead of `mistune`. It is much faster and follows GitHub's `markdown`, but some syntax and HTML is different.
 
 Python 3.11 and Django 5.2 are now the minimum versions.
 
@@ -10,11 +10,11 @@ Change the `coltrane` dependency in `pyproject.toml`. Projects made with `coltra
 
 ```toml
 dependencies = [
-    "coltrane >= 1.0.0, < 2",
+    "coltrane >= 1.1.0, < 2",
 ]
 ```
 
-There is no 1.0.0 release because `coltrane <= 1` allows it, so those projects would have been upgraded without a change to `pyproject.toml`. The first stable release is 1.0.1.
+There is no stable 1.0.0 release because `coltrane <= 1` allows it, so those projects would have been upgraded without a change to `pyproject.toml`. The first stable release is 1.1.0.
 
 ## Settings
 
