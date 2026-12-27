@@ -1,9 +1,18 @@
 import re
 
+import pytest
+
 from tests.management.commands.build_command.test_static_files import APP, _run, _write_files
 
 
-def test_build_hashed_static_files(tmp_path):
+@pytest.mark.parametrize(
+    ("output", "args"),
+    [
+        ("output", []),
+        ("public", ["--output", "public"]),
+    ],
+)
+def test_build_hashed_static_files(tmp_path, output, args):
     _write_files(
         tmp_path,
         {
@@ -17,9 +26,9 @@ def test_build_hashed_static_files(tmp_path):
         },
     )
 
-    _run(tmp_path, "app.py", "build")
+    _run(tmp_path, "app.py", "build", *args)
 
-    output_dir = tmp_path / "output"
+    output_dir = tmp_path / output
     match = re.search(
         r"/static/static/css/site\.[0-9a-f]+\.css", (output_dir / "index.html").read_text()
     )
@@ -34,3 +43,6 @@ def test_build_hashed_static_files(tmp_path):
 
     assert match
     assert "red" in (output_dir / match[0].removeprefix("/")).read_text()
+
+    # Nothing is written to the default directory when there is a different one
+    assert (tmp_path / "output").exists() == (output == "output")

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix `coltrane --version` showing the version of `rich-click`.
+- Fix `build --output` when a template has a `compress` block. It raised an error, or put the compressed files in the default output directory.
 
 ## 1.0.1rc1
 
