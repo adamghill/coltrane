@@ -11,7 +11,8 @@ def test_merge_installed_apps_no_installed_apps_in_settings():
 
 
 def test_merge_installed_apps_installed_apps_in_settings():
-    expected = [*deepcopy(DEFAULT_INSTALLED_APPS), "test"]
+    # The first app wins in Django, so this lets a custom app override the default apps
+    expected = ["test", *deepcopy(DEFAULT_INSTALLED_APPS)]
 
     django_settings = {"INSTALLED_APPS": ["test"]}
     actual = _merge_installed_apps(django_settings, deepcopy(DEFAULT_INSTALLED_APPS))

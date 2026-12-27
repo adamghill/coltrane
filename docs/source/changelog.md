@@ -4,6 +4,7 @@
 
 - Fix `coltrane --version` showing the version of `rich-click`.
 - Fix `build --output` when a template has a `compress` block. It raised an error, or put the compressed files in the default output directory.
+- Put the `INSTALLED_APPS` passed to `initialize()` before the default apps, so that a custom app can override their management commands, templates and static files. An app that already has one with the same name as a default app was ignored before, and is now used.
 
 ## 1.0.1rc1
 

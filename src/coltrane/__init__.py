@@ -93,6 +93,7 @@ def _merge_installed_apps(django_settings: dict[str, Any], installed_apps: list[
     """
 
     if "INSTALLED_APPS" in django_settings:
+        # Django uses the first app that has a command, template or static file, so put custom apps first
         installed_apps = list(django_settings["INSTALLED_APPS"]) + installed_apps
 
         # Remove INSTALLED_APPS from django_settings since it overrides the default settings
