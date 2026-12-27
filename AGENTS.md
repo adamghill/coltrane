@@ -12,8 +12,7 @@ A minimal app framework for content sites, built on Django. This library follows
 - `manifest.py`, `management/commands/build.py`: the static site generator.
 - `console.py`: the `coltrane` command.
 - `example_*/`: example sites, which the `just serve*` recipes run.
-- `docs/source/`: the Sphinx docs. `changelog.md` there is a copy that `just docs-build` makes from
-  `CHANGELOG.md`: edit the one in the root.
+- `docs/source/`: the Sphinx docs. `changelog.md` there includes the root `CHANGELOG.md`.
 
 ## Django internals
 
