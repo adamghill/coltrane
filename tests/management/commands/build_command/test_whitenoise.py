@@ -20,13 +20,17 @@ def test_build_hashed_static_files(tmp_path):
     _run(tmp_path, "app.py", "build")
 
     output_dir = tmp_path / "output"
-    match = re.search(r"/static/static/css/site\.[0-9a-f]+\.css", (output_dir / "index.html").read_text())
+    match = re.search(
+        r"/static/static/css/site\.[0-9a-f]+\.css", (output_dir / "index.html").read_text()
+    )
 
     assert match
     assert (output_dir / match[0].removeprefix("/")).exists()
     assert (output_dir / "static" / "staticfiles.json").exists()
 
-    match = re.search(r"/static/CACHE/css/[^\"]+\.css", (output_dir / "compressed" / "index.html").read_text())
+    match = re.search(
+        r"/static/CACHE/css/[^\"]+\.css", (output_dir / "compressed" / "index.html").read_text()
+    )
 
     assert match
     assert "red" in (output_dir / match[0].removeprefix("/")).read_text()

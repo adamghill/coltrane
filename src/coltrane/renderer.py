@@ -95,10 +95,12 @@ class MarkdownRenderer:
         """
 
         post = frontmatter.loads(text)
-        (content, toc) = convert_markdown(post.content, extensions=["definition_lists"], code_css_class="codehilite")
+        (content, toc) = convert_markdown(
+            post.content, extensions=["definition_lists"], code_css_class="codehilite"
+        )
 
         metadata = self._parse_and_update_metadata(post)
-        metadata["toc"] = mark_safe(toc) if toc else None  # noqa: S308
+        metadata["toc"] = mark_safe(toc) if toc else None  # noqa: S308 - from the site's own Markdown
 
         return (content, metadata)
 
@@ -164,7 +166,7 @@ class MarkdownRenderer:
         # Add rendered content to the context
         content = self.render_html_with_django(html, context, request)
 
-        context["content"] = mark_safe(content)  # noqa: S308
+        context["content"] = mark_safe(content)  # noqa: S308 - from the site's own Markdown
         template = context["template"]
 
         return (template, context)

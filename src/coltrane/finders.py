@@ -46,10 +46,10 @@ class ColtraneSiteFinder(BaseFinder):
 
         super().__init__(*args, **kwargs)
 
-    def check(self, **kwargs):  # noqa: ARG002
+    def check(self, **kwargs):
         return []
 
-    def find(self, path, find_all=False, **kwargs):  # noqa: FBT002
+    def find(self, path, find_all=False, **kwargs):
         """
         Look for files in the extra locations as defined in STATICFILES_DIRS.
         """

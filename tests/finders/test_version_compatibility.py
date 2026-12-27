@@ -15,7 +15,7 @@ class TestVersionCompatibility:
                 self.locations = []
                 self.storages = {}
 
-            def find(self, path, find_all=False, **kwargs):  # noqa: ARG002, FBT002
+            def find(self, path, find_all=False, **kwargs):
                 """Mock find method that simulates the simplified version compatibility logic."""
                 if kwargs:
                     # Check if Django version supports _check_deprecated_find_param
@@ -41,7 +41,7 @@ class TestVersionCompatibility:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
 
-            result = finder.find("test.css", all=True)
+            finder.find("test.css", all=True)
 
             # Should have issued a simple warning about unsupported kwargs
             assert len(w) > 0
@@ -52,7 +52,7 @@ class TestVersionCompatibility:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
 
-            result = finder.find("test.css", unknown_param=True)
+            finder.find("test.css", unknown_param=True)
 
             # Should have issued a simple warning about unsupported kwargs
             assert len(w) > 0

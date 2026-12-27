@@ -4,10 +4,7 @@ from coltrane.config.settings import get_config, get_template_settings
 def coltrane(request):
     coltrane_settings = get_template_settings()
 
-    if hasattr(request, "site"):
-        site = request.site
-    else:
-        site = get_config().get_site(request)
+    site = request.site if hasattr(request, "site") else get_config().get_site(request)
 
     if site:
         if site.title:

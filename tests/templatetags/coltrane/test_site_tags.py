@@ -7,7 +7,11 @@ from coltrane.template_engines import use_site
 
 
 def _render(template_code, request=None):
-    return engines["django"].from_string("{% load coltrane_tags %}" + template_code).render({}, request)
+    return (
+        engines["django"]
+        .from_string("{% load coltrane_tags %}" + template_code)
+        .render({}, request)
+    )
 
 
 def test_site_static():
@@ -36,6 +40,8 @@ def test_site_static_in_include_only(two_sites):
     (two_sites.base_dir / "templates/_css.html").write_text("{% site_static 'a.css' %}")
 
     with use_site(two_sites["b"]):
-        actual = _render("{% include '_css.html' only %}", RequestFactory().get("/", headers={"host": "b.com"}))
+        actual = _render(
+            "{% include '_css.html' only %}", RequestFactory().get("/", headers={"host": "b.com"})
+        )
 
     assert actual.endswith("b/static/a.css")

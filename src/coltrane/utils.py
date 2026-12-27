@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 def dict_merge(
     source: dict,
     destination: dict,
-    destination_overrides_source=False,  # noqa: FBT002
+    destination_overrides_source=False,
     path: list[str] | None = None,
 ) -> dict:
     """
@@ -58,7 +58,7 @@ def convert_to_datetime(obj: str | int | datetime | date) -> datetime:
     elif isinstance(obj, str):
         dt = dateparser.parse(obj)  # type: ignore
     elif isinstance(obj, int):
-        dt = datetime.fromtimestamp(obj)  # noqa: DTZ006
+        dt = datetime.fromtimestamp(obj)
     else:
         raise TypeError(f"Unknown type for obj: {type(obj)!s}")
 

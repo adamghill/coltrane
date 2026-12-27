@@ -2,6 +2,7 @@ import logging
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from io import StringIO
 from multiprocessing import cpu_count
 from pathlib import Path
@@ -112,7 +113,9 @@ class Command(BaseCommand):
         # Get output from standard out and clean it up
         stdout.seek(0)
         collectstatic_stdout = stdout.read()
-        collectstatic_stdout = collectstatic_stdout.replace(f" copied to '{get_output_static_directory()!s}'", "")[1:-2]
+        collectstatic_stdout = collectstatic_stdout.replace(
+            f" copied to '{get_output_static_directory()!s}'", ""
+        )[1:-2]
 
         collectstatic_stdout = f"Copy {collectstatic_stdout}"
 
@@ -179,18 +182,16 @@ class Command(BaseCommand):
             settings.COLTRANE["OUTPUT"]["PATH"] = options["output"]
 
             # Override STATIC_ROOT if the output directory name is manually set
-            try:
-                settings.STATIC_ROOT = get_base_directory() / settings.COLTRANE["OUTPUT"]["PATH"] / "static"
-            except KeyError:
-                pass
+            with suppress(KeyError):
+                settings.STATIC_ROOT = (
+                    get_base_directory() / settings.COLTRANE["OUTPUT"]["PATH"] / "static"
+                )
 
             # Override STATIC_ROOT if the output directory is manually set
-            try:
+            with suppress(KeyError):
                 settings.STATIC_ROOT = Path(settings.COLTRANE["OUTPUT"]["DIRECTORY"]) / "static"
-            except KeyError:
-                pass
 
-    def handle(self, *args, **options):  # noqa: ARG002
+    def handle(self, *args, **options):
         self.is_force: bool = False
         self.manifest: Manifest | None = None
         self.output_result_counts.create_count = 0
@@ -248,10 +249,8 @@ class Command(BaseCommand):
             self._success("Force update because static file(s) updated")
 
         if options.get("threads"):
-            try:
+            with suppress(ValueError):
                 self.threads_count = int(options["threads"])
-            except ValueError:
-                pass
         else:
             try:
                 self.threads_count = (cpu_count() // 2) - 1
@@ -263,7 +262,9 @@ class Command(BaseCommand):
         with ThreadPoolExecutor(max_workers=self.threads_count) as executor:
             logger.debug(f"Multithread with {self.threads_count} threads")
             pluralized_threads = "s" if self.threads_count > 1 else ""
-            spinner.text = f"Create HTML files (use {self.threads_count} thread{pluralized_threads})"
+            spinner.text = (
+                f"Create HTML files (use {self.threads_count} thread{pluralized_threads})"
+            )
 
             for path in get_content_paths(request=self.request):
                 future = executor.submit(self._output_markdown_file, path)
@@ -313,10 +314,16 @@ class Command(BaseCommand):
         self.stdout.write("")
 
         if self.errors:
-            self.stderr.write(self.style.ERROR(f"Static site output completed with errors in {elapsed_time:.4f}s\n"))
+            self.stderr.write(
+                self.style.ERROR(
+                    f"Static site output completed with errors in {elapsed_time:.4f}s\n"
+                )
+            )
 
             if "ignore" not in options or not options["ignore"]:
                 # Call sys.exit explicitly instead of CommandError for nicer error output
                 sys.exit(1)
         else:
-            self.stdout.write(self.style.SUCCESS(f"Static site output completed in {elapsed_time:.4f}s"))
+            self.stdout.write(
+                self.style.SUCCESS(f"Static site output completed in {elapsed_time:.4f}s")
+            )

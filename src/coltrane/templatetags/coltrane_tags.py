@@ -38,8 +38,7 @@ def _is_content_slug_in_string(content_slug: str, slugs: str | None) -> bool:
     for slug in split_slugs:
         slug_to_check = slug.strip()
 
-        if slug_to_check.startswith("/"):
-            slug_to_check = slug_to_check[1:]
+        slug_to_check = slug_to_check.removeprefix("/")
 
         if slug_to_check == content_slug:
             return True
@@ -118,8 +117,7 @@ def parent(path: str | WSGIRequest = "") -> str:
 
     path = path.strip()
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     if path == "":
         raise NoParentError()
@@ -179,7 +177,7 @@ def do_include_md(parser, token):
 
     bits = token.split_contents()
 
-    if len(bits) < 2:  # noqa: PLR2004
+    if len(bits) < 2:
         raise TemplateSyntaxError(
             f"{bits[0]!r} tag takes at least one argument: the name of the template to be included."
         )
@@ -200,7 +198,7 @@ def to_html(text: str) -> str:
     (html, metadata) = MarkdownRenderer.instance().render_markdown_text(text)
     rendered_html = MarkdownRenderer.instance().render_html_with_django(html, metadata)
 
-    return mark_safe(rendered_html)  # noqa: S308
+    return mark_safe(rendered_html)  # noqa: S308 - from the site's own Markdown
 
 
 @register.simple_tag
@@ -223,8 +221,7 @@ def last_path(context: dict) -> str:
     request = context["request"]
     path = request.path_info.strip()
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     return path.split("/")[-1:][0]
 
@@ -239,11 +236,9 @@ def paths(context: dict) -> list[str]:
     request = context["request"]
     path = request.path_info.strip()
 
-    if path.startswith("/"):
-        path = path[1:]
+    path = path.removeprefix("/")
 
-    if path.endswith("/"):
-        path = path[:-1]
+    path = path.removesuffix("/")
 
     _paths = path.split("/")
 

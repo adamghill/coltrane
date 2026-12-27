@@ -33,12 +33,9 @@ class PathRanking:
 def _sort_potential_templates(template_paths):
     """Sort template paths based on where the wildcard is in the directory."""
 
-    rankings = []
-
-    for path in template_paths:
-        rankings.append(PathRanking(path))
-
-    rankings = sorted(rankings, key=lambda r: r.score, reverse=False)
+    rankings = sorted(
+        (PathRanking(path) for path in template_paths), key=lambda r: r.score, reverse=False
+    )
 
     return [r.path for r in rankings]
 

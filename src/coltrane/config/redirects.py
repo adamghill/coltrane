@@ -22,21 +22,21 @@ def get_redirects() -> Generator[Redirect, None, None]:
     for redirect in get_config().redirects:
         from_url = redirect.from_url
 
-        if from_url.startswith("/"):
-            from_url = from_url[1:]
+        from_url = from_url.removeprefix("/")
 
         yield Redirect(from_url=from_url, to_url=redirect.to_url, permanent=redirect.permanent)
 
 
 def get_redirect(path: str, site: "Site | None" = None) -> Redirect | None:
-    if path.startswith("/"):
-        path = path[1:]
+    path = path.removeprefix("/")
 
     # Check site-specific redirects first
     if site:
         for redirect in site.redirects:
             if redirect.from_url.strip("/") == path:
-                return Redirect(to_url=redirect.to_url, permanent=redirect.permanent, from_url=redirect.from_url)
+                return Redirect(
+                    to_url=redirect.to_url, permanent=redirect.permanent, from_url=redirect.from_url
+                )
 
     # Check global redirects (from coltrane.toml)
     for redirect in get_redirects():
