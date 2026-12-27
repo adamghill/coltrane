@@ -13,6 +13,7 @@ from django.conf import settings
 from django.contrib.sitemaps.views import sitemap
 from django.core import management
 from django.core.management.base import BaseCommand
+from django.core.signals import setting_changed
 from halo import Halo
 from log_symbols.symbols import LogSymbols
 
@@ -190,6 +191,14 @@ class Command(BaseCommand):
             # Override STATIC_ROOT if the output directory is manually set
             with suppress(KeyError):
                 settings.STATIC_ROOT = Path(settings.COLTRANE["OUTPUT"]["DIRECTORY"]) / "static"
+
+            # `dj-cinch` keeps the first `STATIC_ROOT` that it reads until this signal is sent
+            setting_changed.send(
+                sender=self.__class__,
+                setting="STATIC_ROOT",
+                value=settings.STATIC_ROOT,
+                enter=True,
+            )
 
     def handle(self, *args, **options):
         self.is_force: bool = False
