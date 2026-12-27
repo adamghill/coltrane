@@ -54,13 +54,11 @@ build:
 
 # Build the documentation site
 docs-build:
-    cp CHANGELOG.md docs/source/changelog.md
     uv run --isolated --no-default-groups --group docs sphinx-build -T -W -b dirhtml docs/source docs/build
 
 # Serve the documentation site and rebuild it on changes
 docs-serve:
-    cp CHANGELOG.md docs/source/changelog.md
-    uv run --isolated --no-default-groups --group docs sphinx-autobuild -W -b dirhtml docs/source docs/build
+    uv run --isolated --no-default-groups --group docs sphinx-autobuild --watch CHANGELOG.md -W -b dirhtml docs/source docs/build
 
 # Run the example sites
 serve:
