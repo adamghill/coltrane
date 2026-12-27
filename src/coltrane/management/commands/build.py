@@ -13,8 +13,8 @@ from django.conf import settings
 from django.contrib.sitemaps.views import sitemap
 from django.core import management
 from django.core.management.base import BaseCommand
-from halo import Halo  # type: ignore
-from log_symbols.symbols import LogSymbols  # type: ignore
+from halo import Halo
+from log_symbols.symbols import LogSymbols
 
 from coltrane.config.paths import (
     get_base_directory,
@@ -84,7 +84,7 @@ class Command(BaseCommand):
             raise AssertionError("Missing output directory")
 
         content_feed = ContentFeed()
-        feed = content_feed.get_feed(None, request=self.request)  # type: ignore
+        feed = content_feed.get_feed(None, request=self.request)
         rss_xml = feed.writeString("utf-8")
 
         (self.output_directory / "rss.xml").write_text(rss_xml)

@@ -38,7 +38,7 @@ class ColtraneSiteFinder(BaseFinder):
             self.locations.append((prefix, folder))
 
             filesystem_storage = FileSystemStorage(location=folder)
-            filesystem_storage.prefix = prefix
+            filesystem_storage.prefix = prefix  # ty: ignore[missing-attribute] - `collectstatic` reads it
 
             self.storages[folder] = filesystem_storage
 
@@ -57,7 +57,9 @@ class ColtraneSiteFinder(BaseFinder):
         if kwargs:
             # Check if Django version supports _check_deprecated_find_param
             if hasattr(self, "_check_deprecated_find_param"):
-                find_all = self._check_deprecated_find_param(find_all=find_all, **kwargs)
+                find_all = self._check_deprecated_find_param(  # ty: ignore[not-callable] - `hasattr` checks for it
+                    find_all=find_all, **kwargs
+                )
             else:
                 # For older Django versions, just log a warning about unsupported kwargs
                 import warnings

@@ -16,7 +16,7 @@ class Cache:
     settings_key: str
     cache_key_namespace: str
     cache: BaseCache
-    seconds: int
+    seconds: int | None
     is_enabled: bool = False
 
     def __init__(self, settings_key: str):

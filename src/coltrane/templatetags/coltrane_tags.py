@@ -111,7 +111,7 @@ def parent(path: str | WSGIRequest = "") -> str:
     Gets the the directory above `path`.
     """
 
-    if isinstance(path, WSGIRequest) or hasattr(path, "path"):
+    if not isinstance(path, str):
         # Handle if a `request` is passed in
         path = path.path
 
