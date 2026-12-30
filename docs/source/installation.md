@@ -5,11 +5,10 @@
 ```
 
 ```{tab} uv
-1. [Install `pipx`](https://pipx.pypa.io/stable/installation/)
-1. `pipx install uv` to install `uv` globally
+1. [Install `uv`](https://docs.astral.sh/uv/getting-started/installation/)
 1. `mkdir new-site && cd new-site` to create a new folder
-1. `uv venv` to create a Python virtual environment in `.venv`
-1. `uv pip install "coltrane >= 1.1.0, < 2"` to install `coltrane` into the Python virtual environment
+1. `uvx coltrane create` to create a new site, including a `pyproject.toml` with `coltrane` as a dependency
+1. `uv run coltrane play` to install the dependencies into `.venv` and start the local development server
 ```
 
 ```{tab} pip
@@ -17,6 +16,12 @@
 1. `python3 -m venv .venv` to create a Python virtual environment in `.venv`
 1. `source .venv/bin/activate` to activate the Python virtual environment
 1. `pip install "coltrane >= 1.1.0, < 2"` to install `coltrane` into the Python virtual environment
+1. `coltrane create` to create a new site
+1. `coltrane play` to start the local development server
+```
+
+```{note}
+The rest of the documentation leaves out `uv run`, e.g. `coltrane play`. With `uv`, use `uv run coltrane play` or activate the virtual environment first.
 ```
 
 ```{tip}
@@ -28,8 +33,7 @@
 `coltrane` has some additional functionality that will be enabled if extra packages are installed.
 
 ```{tab} uv
-1. Add any extras between square brackets in the `coltrane` dependency in `pyproject.toml`, e.g. `coltrane[deploy,json5,cinch] >= 1.1.0, < 2`
-1. `uv pip install -r pyproject.toml`
+1. `uv add "coltrane[deploy,json5,cinch] >= 1.1.0, < 2"`
 ```
 
 ```{tab} pip

@@ -32,14 +32,15 @@
 
 ## ⚡ Quick start
 
+These steps use [`uv`](https://docs.astral.sh/uv/getting-started/installation/). See [the installation docs](https://coltrane.readthedocs.io/en/latest/installation/) to use `pip` instead.
+
 1. `mkdir new-site && cd new-site` to create a new folder
-1. `python3 -m venv .venv && source .venv/bin/activate && pip install coltrane` to install the `coltrane` package
-1. `coltrane create` to create the folder structure for a new site
-1. `coltrane play` to start local development server
+1. `uvx coltrane create` to create the folder structure for a new site
+1. `uv run coltrane play` to install the dependencies and start the local development server
 1. Go to http://localhost:8000 to see the original markdown rendered into HTML
-1. Update `content/index.md`
+1. Update `site/content/index.md`
 1. Refresh http://localhost:8000 to see the updated markdown rendered into HTML
-1. Optional: run `coltrane record` to build static HTML files
+1. Optional: add `site_url = "https://example.com"` to `site/coltrane.toml` and run `uv run coltrane record` to build static HTML files
 
 ### Generated `coltrane` file structure
 
