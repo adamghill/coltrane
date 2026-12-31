@@ -295,3 +295,77 @@ def test_handle_generate_rss(
     build_command.handle(force=False)
 
     _generate_rss.assert_called_once()
+
+
+@pytest.mark.slow
+@patch("coltrane.management.commands.build.Command._call_collectstatic", Mock())
+@patch("coltrane.management.commands.build.Command._call_compress", Mock())
+def test_handle_draft_not_created(settings, tmp_path, build_command):
+    _reset_settings(settings, tmp_path)
+
+    # An error in a draft does not fail the build
+    create_markdown_file(tmp_path).write_text("---\ndraft: true\n---\n{% not_a_tag %}")
+
+    build_command.handle(force=False)
+
+    assert build_command.output_result_counts.create_count == 0
+    assert not (tmp_path / "output/test-1").exists()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("has_other_file", [True, False])
+@patch("coltrane.management.commands.build.Command._call_collectstatic", Mock())
+@patch("coltrane.management.commands.build.Command._call_compress", Mock())
+def test_handle_draft_removes_earlier_output(settings, tmp_path, build_command, has_other_file):
+    _reset_settings(settings, tmp_path)
+
+    markdown_file = create_markdown_file(tmp_path)
+    build_command.handle(force=False)
+
+    html_file = tmp_path / "output/test-1/index.html"
+    assert html_file.exists()
+
+    other_file = tmp_path / "output/test-1/other.txt"
+
+    if has_other_file:
+        other_file.write_text("other")
+
+    markdown_file.write_text("---\ndraft: true\n---\n# test 1")
+    build_command.handle(force=False)
+
+    assert not html_file.exists()
+    assert html_file.parent.exists() is has_other_file
+    assert other_file.exists() is has_other_file
+    assert "test-1.md" not in json.loads((tmp_path / "output.json").read_text())
+    assert "test-1" not in (tmp_path / "output/sitemap.xml").read_text()
+
+
+@pytest.mark.slow
+@patch("coltrane.management.commands.build.Command._call_collectstatic", Mock())
+@patch("coltrane.management.commands.build.Command._call_compress", Mock())
+def test_handle_unchanged_draft_removes_earlier_output(settings, tmp_path, build_command):
+    """Earlier versions built drafts, so they can be in `output.json` with the same modified time."""
+
+    _reset_settings(settings, tmp_path)
+
+    markdown_file = create_markdown_file(tmp_path)
+    markdown_file.write_text("---\ndraft: true\n---\n# test 1")
+
+    html_file = tmp_path / "output/test-1/index.html"
+    html_file.parent.mkdir(parents=True)
+    html_file.write_text("test 1")
+
+    (tmp_path / "output.json").write_text(
+        json.dumps(
+            {
+                "test-1.md": {
+                    "mtime": markdown_file.stat().st_mtime,
+                    "md5": md5(markdown_file.read_bytes()).hexdigest(),
+                }
+            }
+        )
+    )
+
+    build_command.handle(force=False)
+
+    assert not html_file.exists()

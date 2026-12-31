@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix drafts being public. Markdown with `draft: true` is no longer served unless `DEBUG` is `True`, built by `record`, or listed by `directory_contents`. If a page that was already built is now a draft, `record` removes its HTML file.
+
 ## 1.1.0
 
 - The first stable release of 1.x is 1.1.0. It includes everything in 1.0.0rc1 and 1.0.1rc1 below, with breaking changes: see [how to migrate](https://github.com/adamghill/coltrane/blob/main/docs/source/migrating.md). There is no stable 1.0.0 because projects made with `coltrane create` have `coltrane <= 1`, so they would have been upgraded to it automatically.

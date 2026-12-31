@@ -27,7 +27,7 @@ from coltrane.config.paths import (
 from coltrane.feeds import ContentFeed
 from coltrane.manifest import Manifest, ManifestItem
 from coltrane.module_finder import is_dj_cinch_installed
-from coltrane.renderer import StaticRequest
+from coltrane.renderer import StaticRequest, is_draft
 from coltrane.retriever import get_content_paths
 from coltrane.urls import sitemaps
 from coltrane.utils import threadpool
@@ -141,6 +141,11 @@ class Command(BaseCommand):
         if not self.manifest:
             raise AssertionError("Manifest must be loaded first")
 
+        if is_draft(markdown_file):
+            self._remove_markdown_file(markdown_file)
+
+            return
+
         is_skipped = False
 
         item = ManifestItem.create(markdown_file)
@@ -167,6 +172,21 @@ class Command(BaseCommand):
 
             item.generated_file_path.write_text(rendered_html)
             self.manifest.add(markdown_file)
+
+    def _remove_markdown_file(self, markdown_file: Path) -> None:
+        """
+        Removes the HTML file that an earlier build created for a markdown file.
+        """
+
+        if self.manifest and (existing_item := self.manifest.get(markdown_file)):
+            generated_file_path = existing_item.generated_file_path
+            generated_file_path.unlink(missing_ok=True)
+
+            # Fails if the directory has other files, e.g. for other content
+            with suppress(OSError):
+                generated_file_path.parent.rmdir()
+
+            self.manifest.remove(markdown_file)
 
     def _success(self, text: str, ending="\n") -> None:
         self.stdout.write(LogSymbols.SUCCESS.value, ending=" ")

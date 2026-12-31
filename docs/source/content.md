@@ -49,6 +49,23 @@ This is sample text
 <p>This is sample text and it's perfect</p>
 ```
 
+#### draft
+
+Set `draft` to `true` to keep a `markdown` file private until it is finished.
+
+```markdown
+---
+title: An unfinished article
+draft: true
+---
+```
+
+A draft is not:
+
+- listed in `sitemap.xml`, `rss.xml`, or by [`directory_contents`](template-tags.md#directory-contents)
+- built by [`coltrane record`](cli.md#record), which also removes the HTML file from an earlier build
+- served, unless `DEBUG` is `True` so that it can be previewed at its URL with `coltrane play`
+
 ### Syntax
 
 [GitHub Flavored Markdown](https://github.github.com/gfm/) is supported, including tables, footnotes, task lists, and [alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts). Definition lists are also supported. `markdown` is rendered by [`dj-md`](https://github.com/adamghill/dj-md).

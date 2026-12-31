@@ -86,6 +86,9 @@ def directory_contents(
 
             (_, metadata) = MarkdownRenderer.instance().get_html_and_markdown(content_slug, site)
 
+            if metadata.get("draft"):
+                continue
+
             contents.append(metadata)
 
     if order_by and contents:

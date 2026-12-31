@@ -323,3 +323,42 @@ static 2
     # Standard static tag behavior (STATIC_URL + path)
     # Assuming STATIC_URL is /static/ left in settings
     assert '<img src="/static/img/example.png" />' in actual.content.decode()
+
+
+def _create_draft(settings, tmp_path: Path, text: str = "# secret") -> None:
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content").mkdir()
+    (tmp_path / "content/test.md").write_text(f"---\ndraft: true\n---\n{text}")
+
+
+def test_draft_404(client, settings, tmp_path: Path):
+    _create_draft(settings, tmp_path)
+    settings.DEBUG = False
+
+    assert client.get("/test").status_code == 404
+
+
+def test_draft_index_404(client, settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    settings.DEBUG = False
+    (tmp_path / "content/test").mkdir(parents=True)
+    (tmp_path / "content/test/index.md").write_text("---\ndraft: true\n---\n# secret")
+
+    assert client.get("/test").status_code == 404
+
+
+def test_draft_with_error_404(client, settings, tmp_path: Path):
+    _create_draft(settings, tmp_path, text="{% not_a_tag %}")
+    settings.DEBUG = False
+
+    assert client.get("/test").status_code == 404
+
+
+def test_draft_served_when_debug(client, settings, tmp_path: Path):
+    _create_draft(settings, tmp_path)
+    settings.DEBUG = True
+
+    response = client.get("/test")
+
+    assert response.status_code == 200
+    assert "secret" in response.content.decode()

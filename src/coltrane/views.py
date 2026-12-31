@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.contrib.sitemaps.views import _get_latest_lastmod, x_robots_tag
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.paginator import EmptyPage, PageNotAnInteger
@@ -22,10 +23,10 @@ from django.utils.timezone import now
 
 from coltrane.config.cache import ViewCache
 from coltrane.config.coltrane import Site
-from coltrane.config.paths import get_file_path
+from coltrane.config.paths import get_content_directory, get_file_path
 from coltrane.config.redirects import get_redirect
 from coltrane.config.settings import get_config, get_disable_wildcard_templates
-from coltrane.renderer import MarkdownRenderer
+from coltrane.renderer import MarkdownRenderer, is_draft
 from coltrane.retriever import get_data
 from coltrane.sitemaps import ContentSitemap
 from coltrane.wildcard_templates import get_potential_wildcard_templates
@@ -81,9 +82,15 @@ def _set_in_cache_if_enabled(slug: str, site: Site, template: str, context: dict
         )
 
 
-def _render_markdown_for_potential_slugs(potential_slugs: list[str], request: HttpRequest):
+def _render_markdown_for_potential_slugs(
+    potential_slugs: list[str], request: HttpRequest, site: Site
+):
     for slug in potential_slugs:
         try:
+            # Drafts can be previewed during development
+            if not settings.DEBUG and is_draft(get_content_directory(site) / f"{slug}.md"):
+                continue
+
             (template, context) = MarkdownRenderer.instance().render_markdown(slug, request=request)
 
             return (template, context)
@@ -136,7 +143,7 @@ def content(request: HttpRequest, slug: str = "index") -> HttpResponse:
             logger.debug(f"potential_slugs: {potential_slugs}")
 
             (template, context) = _render_markdown_for_potential_slugs(
-                potential_slugs=potential_slugs, request=request
+                potential_slugs=potential_slugs, request=request, site=site
             )
     except FileNotFoundError:
         potential_templates = [f"{slug}.html", f"{slug_with_index}.html"]
