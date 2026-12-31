@@ -39,9 +39,13 @@ file with an MIT license.
   with its own templates can use Tailwind for them, with `stylesheet` set to the CSS it built.
 
 ## Consequences
-- The CSS is served by the site, not by a CDN without a version. Updating simple.css is a change to Coltrane,
-  and goes in the changelog because it changes how sites look.
-- Sites that use the built-in template will look different after upgrading. They can set `stylesheet` to
+- The CSS is served by the site, not by a CDN without a version. A comment at the top of the file has its
+  version.
+- Once it ships, the theme's look is frozen for 1.x, so updating Coltrane doesn't change how a site looks.
+  That covers the template's HTML and simple.css. The only exception is a fix for something broken, which goes
+  in the changelog. A site that wants a newer simple.css, or never wants it to change, sets `stylesheet` to its
+  own copy or to a URL with a version.
+- Sites that use the built-in template will look different after upgrading to the release that adds it. They can set `stylesheet` to
   water.css's URL to keep it.
 - The built-in template can only use plain HTML elements, or a swapped stylesheet would miss parts of it.
   Styles for highlighted code are a separate file, so they stay when `stylesheet` changes.
