@@ -1,6 +1,5 @@
 from datetime import date, datetime
 from pathlib import Path
-from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -12,14 +11,6 @@ from tests.fixtures import *  # noqa: F403
 @pytest.fixture
 def markdown_renderer():
     return MarkdownRenderer()
-
-
-@patch(
-    "coltrane.renderer.MarkdownRenderer._get_markdown_content_as_html",
-    return_value=("some-content", None),
-)
-def test_handle_none_metadata(_get_markdown_content_as_html, markdown_renderer, default_site):
-    markdown_renderer.get_html_and_markdown("some-slug", site=default_site)
 
 
 def test_publish_date_datetime_in_metadata(

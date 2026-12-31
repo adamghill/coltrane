@@ -70,7 +70,7 @@ class StaticRequest(HttpRequest):
 class MarkdownRenderer:
     _instance = None
 
-    def _get_markdown_content_as_html(self, slug: str, site: Site) -> tuple[str, dict | None]:
+    def _get_markdown_content_as_html(self, slug: str, site: Site) -> tuple[str, dict]:
         """
         Converts markdown file based on the slug into HTML.
         """
@@ -123,9 +123,6 @@ class MarkdownRenderer:
 
     def get_html_and_markdown(self, slug: str, site: Site) -> tuple[str, dict]:
         (html, metadata) = self._get_markdown_content_as_html(slug, site)
-
-        if metadata is None:
-            metadata = {}
 
         if "template" not in metadata:
             metadata["template"] = DEFAULT_TEMPLATE
