@@ -295,3 +295,14 @@ def test_directory_contents_root_without_nested_directories(settings, tmp_path: 
     actual = directory_contents({"request": StaticRequest("/")})
 
     assert [content["slug"] for content in actual] == ["top"]
+
+
+def test_directory_contents_trailing_slash(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a").mkdir(parents=True)
+    (tmp_path / "content/a/one.md").write_text("one")
+    (tmp_path / "content/a/two.md").write_text("two")
+
+    actual = directory_contents({"request": StaticRequest("/a/")}, exclude="a/two")
+
+    assert [content["slug"] for content in actual] == ["a/one"]

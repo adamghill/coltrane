@@ -4,6 +4,8 @@
 
 - Fix drafts being public. Markdown with `draft: true` is no longer served unless `DEBUG` is `True`, built by `record`, or listed by `directory_contents`. If a page that was already built is now a draft, `record` removes its HTML file.
 - Fix `directory_contents` raising an error, or listing the wrong page, when the directory has nested directories. It now only lists the files directly in the directory. ([#101](https://github.com/adamghill/coltrane/issues/101))
+- `directory_contents`, `sitemap.xml` and `rss.xml` are faster. Each Markdown file's frontmatter is kept in memory until the file changes, and its Markdown is only converted if a template uses `toc`.
+- Fix `directory_contents` returning slugs with two slashes, and ignoring `exclude`, when the directory or the request's path ends with a slash.
 
 ## 1.1.0
 

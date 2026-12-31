@@ -3,6 +3,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from django.http import HttpRequest
 
@@ -12,10 +13,10 @@ from coltrane.config.paths import get_content_directory, get_data_directory
 from coltrane.config.settings import get_config, get_data_json_5
 from coltrane.utils import dict_merge
 
+if TYPE_CHECKING:
+    from coltrane.content_index import Page
+
 logger = logging.getLogger(__name__)
-
-
-MARKDOWN_EXTENSION_LENGTH = 3
 
 
 def _add_data_from_path(data, data_directory, path):
@@ -127,32 +128,26 @@ class ContentItem:
     path: Path
     metadata: dict
     relative_url: str
-    html: str
+    page: "Page"
+
+    @property
+    def html(self) -> str:
+        return self.page.html
 
 
-def get_content_items(site: Site | None = None, skip_draft: bool = True) -> Iterable[ContentItem]:
-    from coltrane.renderer import MarkdownRenderer
+def get_content_items(site: Site | None = None) -> list[ContentItem]:
+    """
+    Get the content for the sitemap and RSS, without drafts.
+    """
 
-    paths = get_content_paths(site=site)
-    _items = []
+    from coltrane.content_index import get_content_index
 
-    content_directory = get_content_directory(site=site)
-    content_directory_path_length = len(str(content_directory))
-
-    for path in paths:
-        (html, metadata) = MarkdownRenderer.instance().render_markdown_path(path)
-
-        if skip_draft and metadata and "draft" in metadata and metadata["draft"] is True:
-            continue
-
-        path_str = str(path)
-        relative_url = path_str[content_directory_path_length:-MARKDOWN_EXTENSION_LENGTH]
-
-        relative_url = relative_url.removesuffix("/index")
-
-        content_item = ContentItem(
-            path=path, metadata=metadata, html=html, relative_url=relative_url
+    return [
+        ContentItem(
+            path=page.path,
+            metadata=page.metadata,
+            relative_url=f"/{page.slug}".removesuffix("/index"),
+            page=page,
         )
-        _items.append(content_item)
-
-    return _items
+        for page in get_content_index(site).get_pages()
+    ]

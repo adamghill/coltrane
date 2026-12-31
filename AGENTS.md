@@ -8,6 +8,7 @@ A minimal app framework for content sites, built on Django. This library follows
 - `src/coltrane/__init__.py`: `initialize()` and `run()`, which set up Django for a standalone site.
 - `config/`: `coltrane.toml`, the `COLTRANE` settings, sites, paths, caches and redirects.
 - `renderer.py`, `retriever.py`: Markdown to HTML (with `dj-md`), and finding content and data files.
+- `content_index.py`: each site's pages, kept in memory. Lists, the sitemap and RSS use it.
 - `template_engines.py`: one Django template engine for each site.
 - `manifest.py`, `management/commands/build.py`: the static site generator.
 - `console.py`: the `coltrane` command.

@@ -25,7 +25,7 @@ questions.
 | 0009 | [The first stable 1.x release is 1.1.0](0009-first-stable-release-is-1-1.md) | Accepted |
 | 0010 | [Skip pages that haven't changed, and build with threads](0010-skip-unchanged-pages.md) | Accepted (0013 would replace it) |
 | 0011 | [Drafts are private, and can be previewed with `DEBUG`](0011-drafts-are-private.md) | Accepted |
-| 0012 | [Load each site's content once, into an index](0012-content-index.md) | Proposed |
+| 0012 | [Load each site's content once, into an index](0012-content-index.md) | Accepted |
 | 0013 | [Render every page in each build](0013-render-every-page.md) | Proposed |
 | 0014 | [Publish and expire pages by date](0014-scheduled-pages.md) | Proposed |
 | 0015 | [Tags, with a page and a feed for each](0015-tags.md) | Proposed |
