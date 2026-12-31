@@ -38,3 +38,4 @@ questions.
 | 0022 | [Build pages that are only an HTML template](0022-build-html-templates.md) | Proposed |
 | 0023 | [RSS without Atom or the full content](0023-rss-only.md) | Rejected |
 | 0024 | [Smaller ideas](0024-smaller-ideas.md) | Proposed and Deferred |
+| 0025 | [Query content from Python and templates](0025-query-content.md) | Proposed |
