@@ -46,6 +46,29 @@ def test_directory_contents_subdirectory_content(settings, tmp_path: Path):
     assert actual == expected
 
 
+def test_directory_contents_nested_directory_not_included(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a/b").mkdir(parents=True)
+    (tmp_path / "content/a/top.md").write_text("top")
+    (tmp_path / "content/a/b/deep.md").write_text("deep")
+
+    context = {"request": StaticRequest("/")}
+
+    assert [c["slug"] for c in directory_contents(context, directory="a")] == ["a/top"]
+    assert directory_contents(context) == []
+
+
+def test_directory_contents_nested_directory_same_file_name(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a/b").mkdir(parents=True)
+    (tmp_path / "content/a/deep.md").write_text("deep")
+    (tmp_path / "content/a/b/deep.md").write_text("nested deep")
+
+    context = {"request": StaticRequest("/a")}
+
+    assert [c["slug"] for c in directory_contents(context)] == ["a/deep"]
+
+
 def test_directory_contents_index_not_included(settings, tmp_path: Path):
     settings.BASE_DIR = tmp_path
     (tmp_path / "content").mkdir()

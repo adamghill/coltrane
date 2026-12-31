@@ -68,18 +68,18 @@ def directory_contents(
     if directory and directory.startswith("/"):
         directory = directory[1:]
 
+    content_directory = get_content_directory(site=site) / directory
     content_paths = get_content_paths(request, str(directory))
     contents = []
 
     for path in content_paths:
-        if path.name != "index.md":
+        # `get_content_paths` also finds the files in subdirectories
+        if path.name != "index.md" and path.parent == content_directory:
             path_slug = path.name[:-3]
             content_slug = path_slug
-            content_directory = get_content_directory()
 
             if directory:
                 content_slug = f"{directory}/{path_slug}"
-                content_directory = content_directory / directory
 
             if _is_content_slug_in_string(content_slug=content_slug, slugs=exclude):
                 continue

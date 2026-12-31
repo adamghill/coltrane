@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix drafts being public. Markdown with `draft: true` is no longer served unless `DEBUG` is `True`, built by `record`, or listed by `directory_contents`. If a page that was already built is now a draft, `record` removes its HTML file.
+- Fix `directory_contents` raising an error, or listing the wrong file, when there is markdown in a subdirectory. It only lists the files directly in the directory.
 
 ## 1.1.0
 
