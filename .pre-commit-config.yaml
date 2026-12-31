@@ -29,3 +29,7 @@ repos:
         language: system
         pass_filenames: false
         files: ^(pyproject\.toml|uv\.lock)$
+  - repo: https://github.com/adamghill/troml
+    rev: 0.6.1
+    hooks:
+      - id: troml

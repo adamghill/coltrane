@@ -28,6 +28,7 @@ classifiers = [
   "Framework :: Django :: 6.0",
   "Framework :: Django :: 6.1",
   "Operating System :: OS Independent",
+  "Typing :: Typed",
 ]
 dependencies = [
   "Django >= 5.2",
