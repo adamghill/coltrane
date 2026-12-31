@@ -8,7 +8,8 @@ The views, `directory_contents`, the sitemap, RSS and the build each find and re
   last two took about 1.7s each, out of 7.1s.
 - Data files are read again for every page (3.3ms for 20 files).
 - They disagree. Only some skipped drafts, and `directory_contents` gets the wrong slug for a file in a
-  nested folder, which makes the page a 404.
+  nested folder, which makes the page a 404
+  ([#101](https://github.com/adamghill/coltrane/issues/101)).
 
 ## Decision
 One index for each site has every page's slug, URL, frontmatter, HTML and status, and everything else asks
