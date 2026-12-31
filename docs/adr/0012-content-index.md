@@ -1,6 +1,6 @@
 # 0012. Load each site's content once, into an index
 
-Status: Accepted · 2026-12-31 (PRNUM)
+Status: Accepted · 2026-12-31 ([#104](https://github.com/adamghill/coltrane/pull/104))
 
 ## Context
 The views, `directory_contents`, the sitemap, RSS and the build each find and render content on their own.
