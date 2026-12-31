@@ -263,6 +263,14 @@ class Manifest:
 
         return item
 
+    def remove(self, path: Path) -> None:
+        """
+        Removes a path from the manifest.
+        """
+
+        del self._items._data[ManifestItem.get_name(path)]
+        self._is_dirty = True
+
     def get(self, markdown_file: Path) -> ManifestItem | None:
         """
         Gets information about a markdown file from the manifest.

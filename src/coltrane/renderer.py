@@ -67,6 +67,21 @@ class StaticRequest(HttpRequest):
         return self.path.startswith("https://")
 
 
+def _is_draft(metadata: dict) -> bool:
+    draft = metadata.get("draft")
+
+    return draft is True or draft == "1"
+
+
+def is_draft(path: Path) -> bool:
+    """
+    Whether the markdown file has `draft: true` in its frontmatter. Does not render the file, so an
+    unfinished draft cannot raise an error.
+    """
+
+    return _is_draft(frontmatter.loads(path.read_text(encoding="utf-8")).metadata)
+
+
 class MarkdownRenderer:
     _instance = None
 
@@ -183,12 +198,7 @@ class MarkdownRenderer:
         metadata = post.metadata
 
         if "draft" in metadata:
-            if metadata["draft"] is True:
-                pass
-            elif metadata["draft"] == "1":
-                metadata["draft"] = True
-            else:
-                metadata["draft"] = False
+            metadata["draft"] = _is_draft(metadata)
 
         metadata["now"] = now()
 

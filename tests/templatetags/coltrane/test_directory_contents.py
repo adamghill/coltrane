@@ -251,3 +251,14 @@ def test_directory_contents_order_by_reversed(settings, tmp_path: Path):
     actual = directory_contents(context, order_by="-slug")
 
     assert actual == expected
+
+
+def test_directory_contents_draft_not_included(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content").mkdir()
+    (tmp_path / "content/test1.md").write_text("---\ndraft: true\n---\ntest data")
+    (tmp_path / "content/test2.md").write_text("---\ndraft: false\n---\ntest data")
+
+    actual = directory_contents({"request": StaticRequest("/")})
+
+    assert [content["slug"] for content in actual] == ["test2"]
