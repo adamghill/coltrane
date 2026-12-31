@@ -51,8 +51,8 @@ def directory_contents(
     context, directory: str | None = None, exclude: str | None = None, order_by=None
 ) -> list[dict[str, str]]:
     """
-    Returns a list of content metadata for a particular directory. Useful for
-    listing links to content.
+    Returns a list of content metadata for a particular directory, without its
+    nested directories. Useful for listing links to content.
     """
 
     request = context["request"]
@@ -68,7 +68,7 @@ def directory_contents(
     if directory and directory.startswith("/"):
         directory = directory[1:]
 
-    content_paths = get_content_paths(request, str(directory))
+    content_paths = get_content_paths(request, str(directory), recursive=False)
     contents = []
 
     for path in content_paths:

@@ -89,10 +89,15 @@ def get_data(site: Site) -> dict:
 
 
 def get_content_paths(
-    request: HttpRequest | None = None, slug: str | None = None, site: Site | None = None
+    request: HttpRequest | None = None,
+    slug: str | None = None,
+    site: Site | None = None,
+    *,
+    recursive: bool = True,
 ) -> Iterable[Path]:
     """
-    Yield `Path`s for all markdown content in the content directory.
+    Yield `Path`s for all markdown content in the content directory, or in its `slug` directory. Nested
+    directories are included unless `recursive` is `False`.
     """
 
     if not site and request:
@@ -110,7 +115,7 @@ def get_content_paths(
 
         raise FileNotFoundError(f"Directory does not exist: {directory}")
 
-    paths = directory.rglob("*.md")
+    paths = directory.rglob("*.md") if recursive else directory.glob("*.md")
 
     for path in paths:
         if path.is_file():

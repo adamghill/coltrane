@@ -262,3 +262,36 @@ def test_directory_contents_draft_not_included(settings, tmp_path: Path):
     actual = directory_contents({"request": StaticRequest("/")})
 
     assert [content["slug"] for content in actual] == ["test2"]
+
+
+def test_directory_contents_nested_directory_not_included(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a/b").mkdir(parents=True)
+    (tmp_path / "content/a/top.md").write_text("top")
+    (tmp_path / "content/a/b/deep.md").write_text("deep")
+
+    actual = directory_contents({"request": StaticRequest("/")}, directory="a")
+
+    assert [content["slug"] for content in actual] == ["a/top"]
+
+
+def test_directory_contents_nested_directory_with_same_file_name(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a/b").mkdir(parents=True)
+    (tmp_path / "content/a/deep.md").write_text("not nested")
+    (tmp_path / "content/a/b/deep.md").write_text("nested")
+
+    actual = directory_contents({"request": StaticRequest("/")}, directory="a")
+
+    assert [content["slug"] for content in actual] == ["a/deep"]
+
+
+def test_directory_contents_root_without_nested_directories(settings, tmp_path: Path):
+    settings.BASE_DIR = tmp_path
+    (tmp_path / "content/a").mkdir(parents=True)
+    (tmp_path / "content/top.md").write_text("top")
+    (tmp_path / "content/a/nested.md").write_text("nested")
+
+    actual = directory_contents({"request": StaticRequest("/")})
+
+    assert [content["slug"] for content in actual] == ["top"]
