@@ -26,7 +26,7 @@ It raises an error if it cannot find the site, e.g. for a shared template withou
 
 ### `directory_contents`
 
-A list of the content at a particular directory.
+A list of the content at a particular directory. Files in nested directories and `index.md` are not included.
 
 **List markdown files based on the request path**
 
