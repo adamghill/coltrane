@@ -22,6 +22,12 @@ something else instead, which is a file in the site's `static` folder or a URL:
 stylesheet = "css/my-styles.css"
 ```
 
+A template tag returns the URL for the `<link>`, so the template doesn't need to know which one it is:
+
+- **Not set:** the simple.css in the `coltrane` app, found like `static` does.
+- **A path:** a file in the site's `static` folder, found like `site_static` does.
+- **A URL**, which starts with `https://`, `http://` or `//`: used as it is.
+
 Simple.css was chosen because it also styles the page's `header`, `nav`, `main` and `footer`, has dark mode,
 and has CSS variables for colors and fonts, so a site can change those without a build step. It is one 15 KB
 file with an MIT license.
@@ -45,8 +51,8 @@ file with an MIT license.
   That covers the template's HTML and simple.css. The only exception is a fix for something broken, which goes
   in the changelog. A site that wants a newer simple.css, or never wants it to change, sets `stylesheet` to its
   own copy or to a URL with a version.
-- Sites that use the built-in template will look different after upgrading to the release that adds it. They can set `stylesheet` to
-  water.css's URL to keep it.
+- Sites that use the built-in template will look different after upgrading to the release that adds it. They
+  can set `stylesheet` to water.css's URL to keep it.
 - The built-in template can only use plain HTML elements, or a swapped stylesheet would miss parts of it.
   Styles for highlighted code are a separate file, so they stay when `stylesheet` changes.
 
