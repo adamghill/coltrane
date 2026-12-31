@@ -14,6 +14,11 @@ A minimal app framework for content sites, built on Django. This library follows
 - `example_*/`: example sites, which the `just serve*` recipes run.
 - `docs/source/`: the Sphinx docs. `changelog.md` there includes the root `CHANGELOG.md`.
 
+## Decisions
+
+Read the titles in `docs/adr/README.md` before adding a feature, a setting or a dependency, and read the
+records that apply. They include ideas that were rejected or deferred.
+
 ## Django internals
 
 Re-check these for each Django release:
