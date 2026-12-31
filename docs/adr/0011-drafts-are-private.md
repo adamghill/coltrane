@@ -1,6 +1,6 @@
 # 0011. Drafts are private, and can be previewed with `DEBUG`
 
-Status: Proposed · 2026-12-30 ([#99](https://github.com/adamghill/coltrane/pull/99))
+Status: Accepted · 2026-12-30 ([#99](https://github.com/adamghill/coltrane/pull/99))
 
 ## Context
 `draft: true` only kept a page out of `sitemap.xml` and `rss.xml`. It was still served, built, and listed
