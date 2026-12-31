@@ -11,9 +11,20 @@ Improve the built-in template, and close [#67](https://github.com/adamghill/colt
 templates and static files, which already works.
 
 The built-in one is for a blog or a small site: a header with the site's title and links, an article with
-its title, date and table of contents, a list of articles, dark mode, and styles for highlighted code. It is
-plain CSS that styles elements like `h1` and `table`, because that is what Markdown makes. Colors and fonts
-are CSS variables, so a site can change them without a build step or new templates.
+its title, date and table of contents, a list of articles, dark mode, and styles for highlighted code.
+
+Its CSS is a copy of [simple.css](https://simplecss.org), a classless framework: it styles elements like `h1`
+and `table`, because that is what Markdown makes. It replaces water.css. The `stylesheet` setting uses
+something else instead, which is a file in the site's `static` folder or a URL:
+
+```toml
+[coltrane]
+stylesheet = "css/my-styles.css"
+```
+
+Simple.css was chosen because it also styles the page's `header`, `nav`, `main` and `footer`, has dark mode,
+and has CSS variables for colors and fonts, so a site can change those without a build step. It is one 15 KB
+file with an MIT license.
 
 ## Considered options
 - **Convert Hugo themes:** they are written in Go's template language and use Hugo's functions and page
@@ -21,9 +32,19 @@ are CSS variables, so a site can change them without a build step or new templat
 - **Use Sphinx themes:** closer than Hugo, because they are Jinja templates, which Django can render. But they
   call Sphinx's functions, like `pathto()` and `toctree()`, and some include Python code that needs Sphinx to
   be running. They are also made for documentation, not for blogs.
+- **Another classless framework**, like water.css, Marx or missing.css: they style the same HTML, so the choice
+  matters less than the HTML around the content, which none of them have. `stylesheet` makes it easy to swap.
 - **Build the theme with Tailwind:** Markdown has no classes to style, and every site would need Tailwind's
   build step to change anything. A theme app can still use Tailwind and include the CSS it built, and a site
-  with its own templates can use Tailwind for them.
+  with its own templates can use Tailwind for them, with `stylesheet` set to the CSS it built.
 
 ## Consequences
-- The built-in template should stop loading its CSS from a CDN without a version.
+- The CSS is served by the site, not by a CDN without a version. Updating simple.css is a change to Coltrane,
+  and goes in the changelog because it changes how sites look.
+- Sites that use the built-in template will look different after upgrading. They can set `stylesheet` to
+  water.css's URL to keep it.
+- The built-in template can only use plain HTML elements, or a swapped stylesheet would miss parts of it.
+  Styles for highlighted code are a separate file, so they stay when `stylesheet` changes.
+
+## Open questions
+- Whether each site in `[[sites]]` can have its own `stylesheet`, like `title`.
