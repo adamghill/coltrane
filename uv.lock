@@ -349,6 +349,7 @@ dev = [
     { name = "pytest-pretty" },
     { name = "ruff" },
     { name = "ty" },
+    { name = "typeguard" },
     { name = "tzdata" },
 ]
 docs = [
@@ -393,12 +394,13 @@ provides-extras = ["deploy", "cinch", "json5", "angles", "unicorn"]
 dev = [
     { name = "coltrane", extras = ["deploy", "cinch", "json5", "angles", "unicorn"] },
     { name = "nox" },
-    { name = "pytest", specifier = ">=7" },
+    { name = "pytest", specifier = ">=9" },
     { name = "pytest-cov", specifier = ">=4" },
     { name = "pytest-django", specifier = ">=4.9" },
     { name = "pytest-pretty", specifier = ">=1" },
     { name = "ruff" },
     { name = "ty" },
+    { name = "typeguard", specifier = ">=4.8" },
     { name = "tzdata" },
 ]
 docs = [
@@ -2566,6 +2568,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/a2/215f2950787a82a5c1a13375f61c9c4b5d3dd4a8c2124c04ac2980d7a9de/ty-1.5.0-py3-none-win32.whl", hash = "sha256:49084437b4a0c782b30ea1b4e31083f23d7719ef9ca078720e8e004bfc444286", size = 14692096, upload-time = "2026-12-17T10:20:24.366Z" },
     { url = "https://files.pythonhosted.org/packages/b2/96/e425c6d203dca6ea6a086a9773f48468221743c4fc08618c83adc0631710/ty-1.5.0-py3-none-win_amd64.whl", hash = "sha256:17498058539ef9ba5fc90259ac0e5837f31e98812ffb7c380316aa59ccdab72a", size = 15916920, upload-time = "2026-12-17T10:20:26.491Z" },
     { url = "https://files.pythonhosted.org/packages/34/c5/c41e424e5727b3406ea243d7d0a29e1bd48a5dc017897bf2842311b95b45/ty-1.5.0-py3-none-win_arm64.whl", hash = "sha256:f0d81d10f852c4c4436846d66de67469e1694713dc815d3219bdda69bc226c58", size = 14900433, upload-time = "2026-12-17T10:20:28.855Z" },
+]
+
+[[package]]
+name = "typeguard"
+version = "4.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1b/47/e5f6fd6f9feef902e03bf2de3f4b39b6b9dd06cc39872b24b0e9afb8681b/typeguard-4.8.0.tar.gz", hash = "sha256:fa8db716712f7a3857dc33179ebfe0a596d9791d0d368d90cee896c3dbb22c28", size = 150479, upload-time = "2026-12-29T15:12:24.977Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/d0/f174c610cd2b4135a126c4060dbbf690cac5030217c89f37e7aeb97d7c1c/typeguard-4.8.0-py3-none-any.whl", hash = "sha256:a3303c48f35c0b53724ecff4135462c44f752500149b98b10a6ae20bfe0369a1", size = 58999, upload-time = "2026-12-29T15:12:23.931Z" },
 ]
 
 [[package]]

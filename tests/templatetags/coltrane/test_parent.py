@@ -1,12 +1,7 @@
 import pytest
+from django.test import RequestFactory
 
 from coltrane.templatetags.coltrane_tags import NoParentError, parent
-
-
-class WSGIRequest:
-    @property
-    def path(self):
-        return "/test2/test2"
 
 
 def test_parent():
@@ -18,7 +13,7 @@ def test_parent():
 
 def test_parent_wsgi_request():
     expected = "/test2"
-    actual = parent(WSGIRequest())
+    actual = parent(RequestFactory().get("/test2/test2"))
 
     assert actual == expected
 

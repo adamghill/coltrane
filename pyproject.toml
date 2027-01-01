@@ -79,7 +79,8 @@ dev = [
   "ruff",
   "ty",
   "nox",
-  "pytest >= 7",
+  "pytest>=9",
+  "typeguard>=4.8",
   "pytest-cov >= 4",
   "pytest-django >= 4.9",
   "pytest-pretty >= 1",
@@ -99,8 +100,18 @@ docs = [
   "sphinx-inline-tabs > 0"
 ]
 
-[tool.pytest.ini_options]
-addopts = "--quiet --failed-first --reuse-db --nomigrations -p no:warnings -m 'not slow'"
+[tool.pytest]
+addopts = [
+    "--quiet",
+    "--failed-first",
+    "--reuse-db",
+    "--nomigrations",
+    "-p",
+    "no:warnings",
+    "-m",
+    "not slow",
+    "--typeguard-packages=coltrane",
+]
 testpaths = [
     "tests"
 ]
