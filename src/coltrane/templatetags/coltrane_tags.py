@@ -8,9 +8,9 @@ from django.templatetags.static import StaticNode
 from django.utils.safestring import mark_safe
 
 from coltrane.config.settings import get_config
+from coltrane.content_index import get_content_index
 from coltrane.exceptions import MissingSiteError
 from coltrane.renderer import MarkdownRenderer
-from coltrane.retriever import get_content_directory, get_content_paths
 from coltrane.template_engines import find_site
 
 register = template.Library()
@@ -49,7 +49,7 @@ def _is_content_slug_in_string(content_slug: str, slugs: str | None) -> bool:
 @register.simple_tag(takes_context=True)
 def directory_contents(
     context, directory: str | None = None, exclude: str | None = None, order_by=None
-) -> list[dict[str, str]]:
+) -> list[dict]:
     """
     Returns a list of content metadata for a particular directory, without its
     nested directories. Useful for listing links to content.
@@ -68,28 +68,12 @@ def directory_contents(
     if directory and directory.startswith("/"):
         directory = directory[1:]
 
-    content_paths = get_content_paths(request, str(directory), recursive=False)
-    contents = []
-
-    for path in content_paths:
-        if path.name != "index.md":
-            path_slug = path.name[:-3]
-            content_slug = path_slug
-            content_directory = get_content_directory()
-
-            if directory:
-                content_slug = f"{directory}/{path_slug}"
-                content_directory = content_directory / directory
-
-            if _is_content_slug_in_string(content_slug=content_slug, slugs=exclude):
-                continue
-
-            (_, metadata) = MarkdownRenderer.instance().get_html_and_markdown(content_slug, site)
-
-            if metadata.get("draft"):
-                continue
-
-            contents.append(metadata)
+    contents: list[dict] = [
+        page.metadata
+        for page in get_content_index(site).get_pages(str(directory))
+        if not page.is_index
+        and not _is_content_slug_in_string(content_slug=page.slug, slugs=exclude)
+    ]
 
     if order_by and contents:
         is_reverse = False

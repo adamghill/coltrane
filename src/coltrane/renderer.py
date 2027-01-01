@@ -110,14 +110,24 @@ class MarkdownRenderer:
         """
 
         post = frontmatter.loads(text)
-        (content, toc) = convert_markdown(
-            post.content, extensions=["definition_lists"], code_css_class="codehilite"
-        )
+        (content, toc) = self.convert(post.content)
 
-        metadata = self._parse_and_update_metadata(post)
-        metadata["toc"] = mark_safe(toc) if toc else None  # noqa: S308 - from the site's own Markdown
+        metadata = self.parse_metadata(post.metadata)
+        metadata["now"] = now()
+        metadata["toc"] = toc
 
         return (content, metadata)
+
+    def convert(self, markdown: str) -> tuple[str, str | None]:
+        """
+        Converts markdown without frontmatter into HTML and a table of contents.
+        """
+
+        (html, toc) = convert_markdown(
+            markdown, extensions=["definition_lists"], code_css_class="codehilite"
+        )
+
+        return (html, mark_safe(toc) if toc else None)  # noqa: S308 - from the site's own Markdown
 
     def render_html_with_django(
         self,
@@ -187,17 +197,13 @@ class MarkdownRenderer:
 
         return (template, context)
 
-    def _parse_and_update_metadata(self, post) -> dict:
+    def parse_metadata(self, metadata: dict) -> dict:
         """
-        Add new, parse and/or cast existing values to metadata.
+        Parse and/or cast existing values in metadata.
         """
-
-        metadata = post.metadata
 
         if "draft" in metadata:
             metadata["draft"] = _is_draft(metadata)
-
-        metadata["now"] = now()
 
         if "publish_date" in metadata:
             metadata["publish_date"] = convert_to_datetime(metadata["publish_date"])
