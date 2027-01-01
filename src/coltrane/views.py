@@ -34,7 +34,7 @@ from coltrane.wildcard_templates import get_potential_wildcard_templates
 logger = logging.getLogger(__name__)
 
 
-def _normalize_slug(slug: str) -> str:
+def _normalize_slug(slug: str | None) -> str:
     if slug is None:
         slug = ""
 

@@ -1,3 +1,5 @@
+from typing import Any
+
 from django import template
 from django.core.handlers.wsgi import WSGIRequest
 from django.http import Http404
@@ -49,7 +51,7 @@ def _is_content_slug_in_string(content_slug: str, slugs: str | None) -> bool:
 @register.simple_tag(takes_context=True)
 def directory_contents(
     context, directory: str | None = None, exclude: str | None = None, order_by=None
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """
     Returns a list of content metadata for a particular directory, without its
     nested directories. Useful for listing links to content.
